@@ -23,6 +23,7 @@ You declare what a device shows in a few fluent lines: pages, fields, buttons, l
 | Read-only MobileNAV data API | API pages return MobileNAV's services, profiles, devices and login log per company. [Applying, fingerprints and states](#applying-fingerprints-and-states) | |
 | Configuration snapshots and import API | Snapshots copy a MobileNAV configuration to another company through API pages. [Copying configuration between companies](#copying-configuration-between-companies) | 4.5.1.0 |
 | MobileNAV licence page and API | You read and install the MobileNAV licence string, and a string issued for another tenant is refused. [Copying the MobileNAV licence between environments](#copying-the-mobilenav-licence-between-environments) | 4.8.0.0 |
+| Scanner login codes | A page makes a PDF with the setup steps for a scanner and one QR code per company. The code holds the login and the barcode settings. [Scanner login codes](#scanner-login-codes) | 4.16.0.0 |
 | Device emulator | A page draws a user's device menu, lists and cards from the configuration, with no device login. [Device emulator](#device-emulator) | |
 | Provider unit test assert | `"BJF MN Provider Assert"` runs the validator against page metadata in a unit test. [Quick start](#quick-start) | |
 
@@ -608,6 +609,21 @@ Search for **MobileNAV Licence Transfer**, or choose **MobileNAV licence** on th
 
 The `mobilenavLicences` API (page 77705, `api/bjf/mobilenav/v1.0/companies({id})/mobilenavLicences`) has one row with `licenceId`, `licensedDevices`, `assignedDevices`, `expiryDate` and `licenceString`. A GET returns the string. A POST with `{"licenceString": "..."}`, or a PATCH of `licenceString` on the row, installs it and answers with the new licence. Installing writes MobileNAV License Setup through MobileNAV's own code, so the caller needs a MobileNAV permission set that writes that table as well as `"BJF MN Configuration"`. `mnconfig.py` wraps the API as `licence` and `licence-copy`.
 
+## Scanner login codes
+
+Search for **MobileNAV Scanner Login Codes** (page 77836), or choose **Scanner login codes** on the MobileNAV Configuration page.
+
+1. Choose the scanner. The list has the devices of MULTISOFT's device compatibility page, a phone or tablet camera, and an entry for any other scanner that sends a broadcast intent.
+2. Check the barcode settings. They come from MULTISOFT's guide for the make. Some makes have a second set of values under **Other Values**, and Munbyn has none in its guide, so you read them on the scanner and type them.
+3. Select the companies. Those with MobileNAV set up are already selected. Add a row for a company in another environment of the same tenant.
+4. Choose **Download Document (.pdf)** or **Print Document**.
+
+The first page has the steps for the scanner itself, such as the wedge and intent settings. The next page has the MobileNAV steps and a test. Each company then has a page with its QR code. The header shows the picture from Company Information.
+
+The code is a MobileNAV device settings file with one login and the barcode settings. The user scans it with **Scan QR** on the MobileNAV Login screen, and the companies already on the device stay. It holds no user name or password. MobileNAV's General Setup must have the O365 App ID in Business Central online.
+
+The scanners, values and steps are in `Resources/Scanners/Scanners.json`. To add a device, add it there. A step is a text, and a setting is an array of a name and a value, where `{action}`, `{category}` and `{dataId}` take the values from the page.
+
 ## Setting up a company from a script
 
 The `mobilenavSetups` API (page 77708, `api/bjf/mobilenav/v1.0/companies({id})/mobilenavSetups`) has one row per company. A GET returns the state: `hasLicense`, `hasConfig`, `licenceExpiry`, `licensedDevices`, `authenticationType`, `o365TenantId`, `o365AppId`, `o365RedirectUri`, `o365AppIdUri`, `setupCompleted` and `httpAllowed`. A PATCH with `"runSetup": true` runs the setup steps and answers with the new state and a `log` text. The o365 fields in the same PATCH are the device login values to set, and all are optional. Each step checks first and skips what is already done, so a second run changes nothing. The steps:
@@ -829,7 +845,7 @@ Left to the administrator, on purpose:
 
 ## Build
 
-The app targets Business Central 26 (`runtime 16.0`) and MobileNAV 11 or later, with object ids 77700 to 77739 and 77760 to 77799. Consumers need `runtime` 12.0 or later for its namespaces.
+The app targets Business Central 26 (`runtime 16.0`) and MobileNAV 11 or later, with object ids 77700 to 77739 and 77760 to 77849. Consumers need `runtime` 12.0 or later for its namespaces.
 
 After a MobileNAV upgrade, regenerate the table functions, the Page Functions catalog and the preview subscribers from the new symbols, then commit them:
 

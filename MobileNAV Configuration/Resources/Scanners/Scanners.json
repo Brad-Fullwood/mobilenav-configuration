@@ -1,0 +1,378 @@
+{
+  "source": "https://mobilenav.com/device-compatibility/, read 2026-12-22. Values are copied from the MULTISOFT guide of each setup as written there.",
+  "setups": [
+    {
+      "id": "BLUEBIRD",
+      "manufacturer": "Bluebird",
+      "models": ["EF400", "EF500", "EF500 iBio", "EF500R", "BP30", "BM180"],
+      "mode": 1,
+      "values": [{ "action": "kr.co.bluebird.android.bbapi.action.BARCODE_CALLBACK_DECODING_DATA", "category": "", "dataId": "EXTRA_BARCODE_DECODING_DATA" }],
+      "guide": "https://www.mobilenav.com/wp-content/uploads/2019/04/MobileNAV-BlueBird-Mobile-Computer-configuration-for-Android.pdf",
+      "guideDate": "2019-04",
+      "steps": [
+        "Open the BBSettings app and select the FIX/VOLUME/MODE tab.",
+        "Expand DataWedge Mode and set these values.",
+        ["DataWedge Mode", "On"],
+        ["DataWedge Type", "Clipboard"],
+        "Expand Intent Action and leave both values empty.",
+        ["Intent Action", ""],
+        ["Intent Action Category", ""]
+      ]
+    },
+    {
+      "id": "CARIBE",
+      "manufacturer": "Caribe",
+      "models": ["PL-04L", "PL-40L"],
+      "mode": 1,
+      "values": [
+        { "action": "scan.rcv.message", "category": "", "dataId": "barocode" },
+        { "action": "com.action.SCAN_RESULT", "category": "", "dataId": "scanContext" }
+      ],
+      "guide": "https://mobilenav.com/wp-content/uploads/2024/01/MobileNAV-Caribe-Handheld-configuration-for-Android.pdf",
+      "guideDate": "2024-01",
+      "steps": [
+        "Open the Scanner app. On newer models it is called Scan Settings.",
+        "Go to the Settings tab and set these values.",
+        ["Output mode (or Input Model)", "Broadcast mode"],
+        ["Additional content", "NONE"],
+        ["Append prefix", ""],
+        ["Append suffix", ""]
+      ]
+    },
+    {
+      "id": "CARIBE-PL60",
+      "manufacturer": "Caribe",
+      "models": ["PL-60L"],
+      "mode": 1,
+      "values": [{ "action": "com.scanner.broadcast", "category": "", "dataId": "data" }],
+      "guide": "https://mobilenav.com/wp-content/uploads/2024/01/MobileNAV-Caribe-Handheld-configuration-for-Android.pdf",
+      "guideDate": "2024-01",
+      "steps": [
+        "Open the Barcode Service app.",
+        "Tap Function and set this value.",
+        ["Process mode", "BroadcastReceiver mode"]
+      ]
+    },
+    {
+      "id": "CHAINWAY",
+      "manufacturer": "Chainway",
+      "models": ["C72"],
+      "mode": 1,
+      "values": [{ "action": "hu.multisoft.mobilenav.barcode", "category": "", "dataId": "data_string" }],
+      "guide": "https://mobilenav.com/wp-content/uploads/2025/10/MobileNAV-Chainway-Mobile-Computers-configuration-v2025.1.0.pdf",
+      "guideDate": "2025-10",
+      "steps": [
+        "Open the InfoWedge app and open Profile0, or the profile you already use. Enable the profile.",
+        "In the Barcode input section, set these values.",
+        ["Scanner enabled", "Enable"],
+        ["Key Trigger", "Trigger"],
+        "In the Keystroke output section, set this value.",
+        ["Enabled", "Disable"],
+        "In the Intent output section, set these values. Type them with the same upper and lower case and no spaces.",
+        ["Enabled", "Enable"],
+        ["Intent Action", "{action}"],
+        ["Data output name", "{dataId}"],
+        "Close the InfoWedge app."
+      ]
+    },
+    {
+      "id": "CIPHERLAB",
+      "manufacturer": "CipherLab",
+      "models": ["RS50, RS51 Series", "RS31 Series", "RS30 Series", "RK25 Series", "9700 Series", "CP30"],
+      "mode": 1,
+      "values": [{ "action": "com.cipherlab.barcodebaseapi.PASS_DATA_2_APP", "category": "", "dataId": "Decoder_Data" }],
+      "guide": "https://www.mobilenav.com/wp-content/uploads/2019/04/MobileNAV-CipherLab-Touch-Computer-configuration-for-Android-v3.pdf",
+      "guideDate": "2019-04",
+      "steps": [
+        "Open the ReaderConfig app and go to Data Output.",
+        "Set these values.",
+        ["Keyboard Emulation", "None"],
+        ["Auto Enter", "Disabled"]
+      ]
+    },
+    {
+      "id": "DATALOGIC",
+      "manufacturer": "Datalogic",
+      "models": ["DL-Axist11", "Joya Touch A6", "Memor 1", "Memor 10", "Memor 11", "Skorpio X3", "Skorpio X4", "Skorpio X5", "Falcon X4", "2128P"],
+      "mode": 1,
+      "values": [{ "action": "hu.multisoft.mobilenav.barcode", "category": "hu.multisoft.mobilenav.category", "dataId": "com.datalogic.decode.intentwedge.barcode_string" }],
+      "guide": "https://mobilenav.com/wp-content/uploads/2023/05/MobileNAV-Datalogic-Mobile-Computers-configuration-for-Android.pdf",
+      "guideDate": "2023-05",
+      "steps": [
+        "Open Settings, then Scanner Settings. On newer versions open Datalogic Settings, then Scanner & Decoder.",
+        "Open Formatting. If Standard Formatting is shown, open it. Clear the label prefix and the label suffix, then go back.",
+        "Open Wedge and set these values.",
+        ["Enable keyboard wedge", "Off"],
+        ["Enable intent wedge", "On"],
+        "Under Intent wedge, set these values. Type them in lower case with no spaces and tap OK after each one.",
+        ["Intent delivery mode", "Broadcast intent"],
+        ["Intent action", "{action}"],
+        ["Intent category", "{category}"],
+        ["Intent extra barcode string", "{dataId}"],
+        "If the scanner settings page shows Commit, tap it to save."
+      ]
+    },
+    {
+      "id": "HANDHELD",
+      "manufacturer": "Handheld",
+      "models": ["Nautiz X2", "Nautiz X4", "Nautiz X9", "Algiz RT7", "Algiz 8X"],
+      "mode": 1,
+      "values": [{ "action": "BROADCAST_BARCODE", "category": "", "dataId": "BROADCAST_BARCODE_STRING" }],
+      "guide": "https://www.mobilenav.com/wp-content/uploads/2019/04/MobileNAV-Handheld-Rugged-Computers-configuration-for-Android.pdf",
+      "guideDate": "2019-04",
+      "steps": [
+        "In the notifications, check that BarcodeScannerWizard is version 2.13R09 or newer.",
+        "Open the BarcodeScanWizard app and set this value.",
+        ["Output By", "Broadcast Message"]
+      ]
+    },
+    {
+      "id": "HANDHELD-WIRELESS",
+      "manufacturer": "Handheld-Wireless",
+      "models": ["C6"],
+      "mode": 1,
+      "values": [{ "action": "com.rfid.SCAN", "category": "", "dataId": "data" }],
+      "guide": "https://mobilenav.com/wp-content/uploads/2023/10/MobileNAV-Handheld-Wireless-C6-configuration-for-Android.pdf",
+      "guideDate": "2023-10",
+      "steps": [
+        "Open the Scan3Service app and go to the Settings tab.",
+        "Set these values.",
+        ["Scanner", "Enabled"],
+        ["Input Configuration", "Broadcast"]
+      ]
+    },
+    {
+      "id": "HONEYWELL",
+      "manufacturer": "Honeywell",
+      "models": ["Dolphin 70e", "Dolphin 75e", "Dolphin CT50", "Dolphin CT60", "Dolphin 6500", "EDA60K", "ScanPal EDA50", "ScanPal EDA70", "ScanPal EDA71", "ScanPal EDA10A", "CT40", "Intermec CK3", "Intermec CK3X", "Intermec CK71", "Intermec CK75", "Intermec CN51", "Intermec CN75/CN75e"],
+      "mode": 1,
+      "values": [{ "action": "com.honeywell.scantointent.intent.action.BARCODE", "category": "", "dataId": "data" }],
+      "guide": "https://mobilenav.com/wp-content/uploads/2024/08/MobileNAV-Honeywell-Intermec-Mobile-Computer-configuration-for-Android.pdf",
+      "guideDate": "2024-08",
+      "steps": [
+        "Open Settings, then Scanning. On some models it is under Honeywell Settings.",
+        "Open Internal Scanner, then Default profile, then Data Processing Settings, then Data Intent.",
+        "Set these values.",
+        ["Data Intent", "On"],
+        ["Action", "{action}"],
+        ["Category", "{category}"]
+      ]
+    },
+    {
+      "id": "IDATA",
+      "manufacturer": "iData",
+      "models": ["50", "60", "65", "70", "80", "95", "K1"],
+      "mode": 1,
+      "values": [{ "action": "android.intent.action.SCANRESULT", "category": "", "dataId": "value" }],
+      "guide": "https://mobilenav.com/wp-content/uploads/2019/09/MobileNAV-iData-Handheld-Rugged-Computers-configuration-for-Android.pdf",
+      "guideDate": "2019-09",
+      "steps": [
+        "Open the menu, then Settings, then Scan Setting, then Advanced setting. This opens the iScan settings.",
+        "Set this value.",
+        ["Scan results Send mode", "Scanning results will be broadcast"]
+      ]
+    },
+    {
+      "id": "KEYENCE",
+      "manufacturer": "Keyence",
+      "models": ["BT-A500", "BT-A700", "DX-A600"],
+      "mode": 1,
+      "values": [{ "action": "hu.multisoft.mobilenav.barcode", "category": "", "dataId": "com.keyence.autoid.scanmanagersdk.data" }],
+      "guide": "https://mobilenav.com/wp-content/uploads/2025/09/MobileNAV-Keyence-Mobile-Computers-configuration.pdf",
+      "guideDate": "2025-09",
+      "steps": [
+        "Open the device settings, then Scanner settings, then Data output settings.",
+        "Set this value.",
+        ["Keystroke", "Disable"],
+        "Open Intent settings and set these values.",
+        ["Intent", "Enable"],
+        ["Action", "{action}"],
+        ["Delivery type", "Broadcast"]
+      ]
+    },
+    {
+      "id": "M3",
+      "manufacturer": "M3",
+      "models": ["SM10", "SM10 LTE", "Green", "Blue"],
+      "mode": 1,
+      "values": [{ "action": "com.android.server.scannerservice.broadcast", "category": "", "dataId": "m3scannerdata" }],
+      "guide": "https://www.mobilenav.com/wp-content/uploads/2019/04/MobileNAV-M3-Mobile-Computer-configuration-for-Android.pdf",
+      "guideDate": "2019-04",
+      "steps": [
+        "Open the EmulScan app and go to Reading Option.",
+        "Set this value.",
+        ["Output Mode", "None (Copy to clipboard)"],
+        "Go to Data Output, then Intent Output, and set these values.",
+        ["Enabled", "On"],
+        ["Intent Action", "{action}"]
+      ]
+    },
+    {
+      "id": "MUNBYN",
+      "manufacturer": "Munbyn",
+      "models": ["IPDA056 Series"],
+      "mode": 1,
+      "values": [{ "action": "", "category": "", "dataId": "" }],
+      "readFromDevice": "The Munbyn keyboardemulator app shows the Broadcast name (Intent action) and the Key (Data id) in its Barcode region. Read them on the scanner and type them here.",
+      "guide": "https://mobilenav.com/wp-content/uploads/2022/10/MobileNAV-MUNBYN-configuration-for-Android.pdf",
+      "guideDate": "2022-10",
+      "steps": [
+        "Open the keyboardemulator app. On the Function screen, check that the barcode function is ticked and the scanner is enabled.",
+        "Go to the AppSettings tab and set this value.",
+        ["Process mode", "BroadcastReceiver"],
+        "In the Barcode region, check that the values are these.",
+        ["Broadcast name", "{action}"],
+        ["Key", "{dataId}"]
+      ]
+    },
+    {
+      "id": "NETUM",
+      "manufacturer": "Netum",
+      "models": ["Q500", "Q900"],
+      "mode": 1,
+      "values": [{ "action": "com.hs.test", "category": "", "dataId": "data" }],
+      "guide": "https://mobilenav.com/wp-content/uploads/2026/01/MobileNAV-Netum-Mobile-Computers-configuration-v2026.1.0.pdf",
+      "guideDate": "2026-01",
+      "steps": [
+        "Open the Scan setting app and set these values in Scan code settings.",
+        ["Scan switch", "Enabled"],
+        ["Focus input", "Disabled"],
+        ["Send broadcast", "Enabled"],
+        "Open BroadcastSetting and check that the values are these.",
+        ["BroadcastTransmission", "{action}"],
+        ["BroadcastBarcodeString", "{dataId}"],
+        "Close the Scan setting app."
+      ]
+    },
+    {
+      "id": "POINTMOBILE",
+      "manufacturer": "Point Mobile",
+      "models": ["PM90"],
+      "mode": 1,
+      "values": [{ "action": "hu.multisoft.mobilenav", "category": "", "dataId": "EXTRA_EVENT_DECODE_STRING_VALUE" }],
+      "guide": "https://mobilenav.com/wp-content/uploads/2025/04/MobileNAV-Point-Mobile-PM90-configuration.pdf",
+      "guideDate": "2025-04",
+      "steps": [
+        "Open ScannerSetting, then Basic settings.",
+        "Under Wedge mode, set this value.",
+        ["Result Type", "Custom Intent"],
+        "Under Custom Intent, set these values.",
+        ["Intent action", "{action}"],
+        ["Intent category", "{category}"],
+        ["Extra decode string value (String)", "{dataId}"]
+      ]
+    },
+    {
+      "id": "SCANSKU",
+      "manufacturer": "ScanSKU",
+      "models": ["R Series"],
+      "mode": 1,
+      "values": [
+        { "action": "scan.rcv.message", "category": "", "dataId": "barocode" },
+        { "action": "com.action.SCAN_RESULT", "category": "", "dataId": "scanContext" }
+      ],
+      "guide": "https://mobilenav.com/wp-content/uploads/2023/10/How-to-configure-ScanSKU-Handheld-Devices-R-Series-for-MobileNAV-Android-application.pdf",
+      "guideDate": "2023-10",
+      "steps": [
+        "Open the Scanner app. On newer models it is called Scan Settings.",
+        "Go to the Settings tab and set these values.",
+        ["Output mode (or Input Model)", "Broadcast mode"],
+        ["Additional content", "NONE"],
+        ["Append prefix", ""],
+        ["Append suffix", ""]
+      ]
+    },
+    {
+      "id": "SOCKETMOBILE",
+      "manufacturer": "Socket Mobile",
+      "models": ["CHS 7Ci", "CHS 7Mi", "CHS 7Qi", "CHS 7Di", "CHS 7Pi", "CHS 7Xi", "SocketScan S800", "SocketScan S850", "DuraScan D700", "DuraScan D730", "DuraScan D750"],
+      "mode": 4,
+      "values": [{ "action": "", "category": "", "dataId": "" }],
+      "guide": "https://www.mobilenav.com/wp-content/uploads/2019/04/MobileNAV-Pairing-the-SocketMobile-device.pdf",
+      "guideDate": "2019-04",
+      "steps": [
+        "Install the SocketScan 10 app on the phone or tablet.",
+        "Scan the SPP mode barcode in MULTISOFT's Socket Mobile guide with the Socket Mobile scanner. It beeps 3 times.",
+        "Turn on Bluetooth on the phone or tablet and tap the scanner in the Bluetooth list to pair it.",
+        "In the Android settings, open Language and input, then Keyboards and input methods, and turn on SocketScan 10.",
+        "Open SocketScan 10, tap Menu, then Input Method, and select SocketScan 10.",
+        "In the same menu, tap Socket EZ Pair, then Bluetooth, and select the scanner.",
+        "After MobileNAV is set to SocketMobile, turn the scanner off and on. Its ID shows under Connected device in MobileNAV."
+      ]
+    },
+    {
+      "id": "UNITECH",
+      "manufacturer": "Unitech",
+      "models": ["PA700/PA720", "PA968II"],
+      "mode": 1,
+      "values": [{ "action": "unitech.scanservice.data", "category": "", "dataId": "text" }],
+      "guide": "https://www.mobilenav.com/wp-content/uploads/2019/04/MobileNAV-Unitech-PA700-configuration-for-Android.pdf",
+      "guideDate": "2019-04",
+      "steps": [
+        "Open the ScanService app.",
+        "Tap the menu button, then Save/Load Settings, then Factory Default. This clears the scanner's own scan settings.",
+        "Tap the menu button, then Device Option, then Preamble/Postamble/Terminator, then Terminator. Clear the terminator.",
+        "Tap the menu button, then Scan2Key Setting, then Turn On/Off. Turn Scan2Key on once and then off, so it ends off.",
+        ["Scan2Key", "Off"]
+      ]
+    },
+    {
+      "id": "ZEBRA",
+      "manufacturer": "Zebra",
+      "models": ["ET1", "ET50, ET55", "MC2200", "MC3200", "MC3300", "MC330M", "MC40, MC40-HC", "MC9300, MC930B", "RFD8500", "TC21", "TC22", "TC26", "TC27", "TC55", "TC57", "TC70, TC75", "TC72", "TC8000", "VC70 with DS3408", "Motorola MC3190", "Motorola MC9190"],
+      "mode": 1,
+      "values": [
+        { "action": "hu.multisoft.mobilenav.barcode", "category": "", "dataId": "com.motorolasolutions.emdk.datawedge.data_string" },
+        { "action": "hu.multisoft.mobilenav.barcode", "category": "", "dataId": "com.symbol.emdk.datawedge.data_string" },
+        { "action": "hu.multisoft.mobilenav.barcode", "category": "", "dataId": "com.symbol.datawedge.data_string" }
+      ],
+      "guide": "https://mobilenav.com/wp-content/uploads/2023/08/MobileNAV-Motorola-Zebra-Touch-Computer-configuration-for-Android.pdf",
+      "guideDate": "2023-08",
+      "steps": [
+        "Open the DataWedge app and tap Profile0, or create a profile for MobileNAV.",
+        "Tick Profile enabled.",
+        "In the Barcode input section, set these values. Under Decoders, tick the barcode types you use.",
+        ["Enabled", "On"],
+        ["Scanner selection", "Auto or 2D Imager"],
+        "In the Keystroke output section, set this value.",
+        ["Enabled", "Off"],
+        "In the Intent output section, set these values.",
+        ["Enabled", "On"],
+        ["Intent action", "{action}"],
+        ["Intent category", "{category}"],
+        ["Intent delivery", "Broadcast intent"],
+        "In the IP output section, set this value. Leave the other options as they are.",
+        ["Enabled", "Off"],
+        "If you created your own profile, tap Associated apps, then New app/activity. Select hu.multisoft.mobilenav, then *."
+      ]
+    },
+    {
+      "id": "CAMERA",
+      "manufacturer": "Android",
+      "models": ["phone or tablet camera"],
+      "mode": 3,
+      "values": [{ "action": "", "category": "", "dataId": "" }],
+      "guide": "",
+      "guideDate": "",
+      "steps": []
+    },
+    {
+      "id": "OTHER",
+      "manufacturer": "Other",
+      "models": ["scanner that sends a broadcast intent"],
+      "mode": 1,
+      "values": [{ "action": "", "category": "", "dataId": "" }],
+      "readFromDevice": "Type the intent action, the intent category and the data id that the scanner's own settings use.",
+      "guide": "",
+      "guideDate": "",
+      "steps": [
+        "Open the settings app of the scanner and turn off keyboard output, so a scan is not typed into the screen as well.",
+        "Turn on intent output (also called broadcast output) and set these values.",
+        ["Intent delivery", "Broadcast"],
+        ["Intent action", "{action}"],
+        ["Intent category", "{category}"],
+        ["Data id (barcode string extra)", "{dataId}"]
+      ]
+    }
+  ]
+}
