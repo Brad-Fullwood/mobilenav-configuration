@@ -82,6 +82,14 @@ page 77780 "BJF MN Config Providers"
                 RunObject = page "BJF MN Licence";
                 ToolTip = 'Opens the MobileNAV Licence page, which shows the installed licence and copies it to another environment of this tenant as a licence string.';
             }
+            action(OpenScannerLoginCodes)
+            {
+                ApplicationArea = All;
+                Caption = 'Scanner login codes';
+                Image = BarCode;
+                RunObject = page "BJF MN Scanner Login Codes";
+                ToolTip = 'Opens MobileNAV Scanner Login Codes, which makes a document with the setup steps for a scanner and a QR code per company that holds the login and the barcode settings.';
+            }
             action(ExportSnapshot)
             {
                 ApplicationArea = All;
@@ -177,6 +185,9 @@ page 77780 "BJF MN Config Providers"
                 {
                 }
                 actionref(OpenLicence_Promoted; OpenLicence)
+                {
+                }
+                actionref(OpenScannerLoginCodes_Promoted; OpenScannerLoginCodes)
                 {
                 }
             }

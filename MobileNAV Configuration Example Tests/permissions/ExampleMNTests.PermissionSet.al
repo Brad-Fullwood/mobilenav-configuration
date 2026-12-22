@@ -22,5 +22,6 @@ permissionset 50150 "Example MN Tests"
         codeunit "New Provider Scaffold Test" = X,
         codeunit "Option Captions Check Test" = X,
         codeunit "Provider Writer Test" = X,
+        codeunit "Scanner Login Codes Test" = X,
         page "Example Test Run API" = X;
 }

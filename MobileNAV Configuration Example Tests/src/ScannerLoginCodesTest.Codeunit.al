@@ -1,0 +1,306 @@
+namespace BradFullwood.MobileNAV.Example.Tests;
+
+using BradFullwood.MobileNAV.Configuration;
+using System.Reflection;
+using System.Utilities;
+
+/// <summary>
+/// Checks the scanner login codes: every scanner in the shipped list makes a complete document, a code holds the login
+/// and the barcode settings in the form the MobileNAV app reads, and each selected company gets a page of its own.
+/// The tests keep everything in temporary records. MobileNAV must be set up in the company.
+/// </summary>
+codeunit 50163 "Scanner Login Codes Test"
+{
+    Subtype = Test;
+    Access = Internal;
+
+    /// <summary>Every scanner has a mode, and its document prints values where the shipped steps have placeholders.</summary>
+    [Test]
+    procedure EveryScannerMakesACompleteDocument()
+    var
+        TempDocLine: Record "BJF MN Scanner Doc. Line" temporary;
+        TempLoginCode: Record "BJF MN Login Code" temporary;
+        TempScanner: Record "BJF MN Scanner" temporary;
+        TempSetup: Record "BJF MN Scanner Code Setup" temporary;
+        Catalog: Codeunit "BJF MN Scanner Catalog";
+        ScannerDocument: Codeunit "BJF MN Scanner Document";
+        DoneSetups: List of [Text];
+    begin
+        // Given the shipped scanners and one company
+        Catalog.LoadScanners(TempScanner);
+        this.AssertTrue(TempScanner.Count() > 100, this.TooFewScannersErr);
+        this.AddCompany(TempLoginCode, CopyStr(CompanyName(), 1, 30), true);
+
+        TempScanner.FindSet();
+        repeat
+            // One scanner of each setup is enough, because the models of a setup share its steps and values.
+            if not DoneSetups.Contains(TempScanner."Setup Id") then begin
+                DoneSetups.Add(TempScanner."Setup Id");
+
+                // When its document is written
+                this.ChooseScanner(TempScanner, TempSetup);
+                ScannerDocument.Build(TempSetup, TempLoginCode, TempDocLine);
+
+                // Then it has a barcode mode, one code, and no placeholder left
+                this.AssertTrue(TempScanner."Scanner Mode" <> TempScanner."Scanner Mode"::" ", TempScanner.Name);
+                TempDocLine.SetRange(Kind, TempDocLine.Kind::"QR Code");
+                this.AssertEqual(Format(1), Format(TempDocLine.Count()));
+                TempDocLine.Reset();
+                TempDocLine.SetFilter(Content, this.PlaceholderFilterTok);
+                this.AssertTrue(TempDocLine.IsEmpty(), TempScanner.Name);
+                TempDocLine.Reset();
+                TempDocLine.SetFilter("Setting Value", this.PlaceholderFilterTok);
+                this.AssertTrue(TempDocLine.IsEmpty(), TempScanner.Name);
+            end;
+        until TempScanner.Next() = 0;
+    end;
+
+    /// <summary>The code of a device-specific scanner holds the login, the mode and the three intent values.</summary>
+    [Test]
+    procedure CodeHoldsLoginAndBarcodeSettings()
+    var
+        TempLoginCode: Record "BJF MN Login Code" temporary;
+        TempSetup: Record "BJF MN Scanner Code Setup" temporary;
+        LoginCodeMgt: Codeunit "BJF MN Login Code Mgt.";
+        TypeHelper: Codeunit "Type Helper";
+        XmlDoc: XmlDocument;
+        CodeText: Text;
+    begin
+        // Given a Datalogic scanner and this company
+        this.ChooseSetup(this.DatalogicTok, TempSetup);
+        this.AddCompany(TempLoginCode, CopyStr(CompanyName(), 1, 30), true);
+
+        // When the code is made
+        CodeText := LoginCodeMgt.BuildCodeText(TempLoginCode, TempSetup);
+
+        // Then it is one line that starts with the XML declaration, which is what the app accepts
+        this.AssertTrue(CodeText.StartsWith(this.XmlStartTok), CodeText);
+        this.AssertTrue(CodeText.IndexOfAny(TypeHelper.CRLFSeparator()) = 0, CodeText);
+
+        // And it holds the login and the barcode settings
+        XmlDocument.ReadFrom(CodeText, XmlDoc);
+        this.AssertEqual(CompanyName(), this.ReadNode(XmlDoc, this.CompanyPathTok));
+        this.AssertEqual(TempLoginCode."Login Name", this.ReadNode(XmlDoc, this.LoginNamePathTok));
+        this.AssertEqual(Format(1), this.ReadNode(XmlDoc, this.ModePathTok));
+        this.AssertEqual(TempSetup."Intent Action", this.ReadNode(XmlDoc, StrSubstNo(this.SettingPathTok, this.ActionKeyTok)));
+        this.AssertEqual(TempSetup."Intent Category", this.ReadNode(XmlDoc, StrSubstNo(this.SettingPathTok, this.CategoryKeyTok)));
+        this.AssertEqual(TempSetup."Data Id", this.ReadNode(XmlDoc, StrSubstNo(this.SettingPathTok, this.DataIdKeyTok)));
+    end;
+
+    /// <summary>A camera code has the camera mode and an empty settings list, which the app needs to find.</summary>
+    [Test]
+    procedure CameraCodeHasAnEmptySettingsList()
+    var
+        TempLoginCode: Record "BJF MN Login Code" temporary;
+        TempSetup: Record "BJF MN Scanner Code Setup" temporary;
+        LoginCodeMgt: Codeunit "BJF MN Login Code Mgt.";
+        XmlDoc: XmlDocument;
+    begin
+        // Given a phone camera and this company
+        this.ChooseSetup(this.CameraTok, TempSetup);
+        this.AddCompany(TempLoginCode, CopyStr(CompanyName(), 1, 30), true);
+
+        // When the code is made
+        XmlDocument.ReadFrom(LoginCodeMgt.BuildCodeText(TempLoginCode, TempSetup), XmlDoc);
+
+        // Then the mode is camera and the list is there without values
+        this.AssertEqual(Format(3), this.ReadNode(XmlDoc, this.ModePathTok));
+        this.AssertEqual('', this.ReadNode(XmlDoc, this.SettingsPathTok));
+    end;
+
+    /// <summary>A company name with an ampersand and accented letters goes in as plain ASCII and reads back unchanged.</summary>
+    [Test]
+    procedure AccentedCompanyNameReadsBack()
+    var
+        TempLoginCode: Record "BJF MN Login Code" temporary;
+        TempSetup: Record "BJF MN Scanner Code Setup" temporary;
+        LoginCodeMgt: Codeunit "BJF MN Login Code Mgt.";
+        XmlDoc: XmlDocument;
+        CodeText: Text;
+        Character: Char;
+        CharacterNo: Integer;
+    begin
+        // Given a company in another environment with a name outside ASCII
+        this.ChooseSetup(this.DatalogicTok, TempSetup);
+        this.AddCompany(TempLoginCode, this.AccentedNameTok, true);
+        TempLoginCode.Validate(Environment, this.OtherEnvironmentTok);
+        TempLoginCode.Modify(false);
+
+        // When the code is made
+        CodeText := LoginCodeMgt.BuildCodeText(TempLoginCode, TempSetup);
+
+        // Then every character is ASCII
+        foreach Character in CodeText do begin
+            CharacterNo := Character;
+            this.AssertTrue(CharacterNo < 128, CodeText);
+        end;
+
+        // And the name reads back, with the other environment in the instance
+        XmlDocument.ReadFrom(CodeText, XmlDoc);
+        this.AssertEqual(this.AccentedNameTok, this.ReadNode(XmlDoc, this.CompanyPathTok));
+        this.AssertTrue(this.ReadNode(XmlDoc, this.InstancePathTok).EndsWith(this.OtherEnvironmentTok), CodeText);
+    end;
+
+    /// <summary>Each selected company gets one code on a page of its own, and a company that is not selected gets none.</summary>
+    [Test]
+    procedure EachSelectedCompanyGetsItsOwnPage()
+    var
+        TempDocLine: Record "BJF MN Scanner Doc. Line" temporary;
+        TempLoginCode: Record "BJF MN Login Code" temporary;
+        TempSetup: Record "BJF MN Scanner Code Setup" temporary;
+        ScannerDocument: Codeunit "BJF MN Scanner Document";
+        LastPageGroup: Integer;
+    begin
+        // Given three companies of which two are selected
+        this.ChooseSetup(this.DatalogicTok, TempSetup);
+        this.AddCompany(TempLoginCode, 'BJF One', true);
+        this.AddCompany(TempLoginCode, 'BJF Two', false);
+        this.AddCompany(TempLoginCode, 'BJF Three', true);
+
+        // When the document is written
+        ScannerDocument.Build(TempSetup, TempLoginCode, TempDocLine);
+
+        // Then there are two codes, each in a page group of its own after the scanner steps, the MobileNAV steps and the checks
+        LastPageGroup := 3;
+        TempDocLine.FindSet();
+        repeat
+            if TempDocLine.Kind = TempDocLine.Kind::"QR Code" then begin
+                this.AssertEqual(Format(LastPageGroup + 1), Format(TempDocLine."Page Group"));
+                LastPageGroup := TempDocLine."Page Group";
+                TempDocLine.CalcFields("QR Code");
+                this.AssertTrue(TempDocLine."QR Code".HasValue(), this.NoPictureErr);
+            end;
+        until TempDocLine.Next() = 0;
+        this.AssertEqual(Format(5), Format(LastPageGroup));
+    end;
+
+    /// <summary>The report renders to a PDF file.</summary>
+    [Test]
+    procedure ReportRendersToPdf()
+    var
+        TempLoginCode: Record "BJF MN Login Code" temporary;
+        TempSetup: Record "BJF MN Scanner Code Setup" temporary;
+        ScannerLoginCodes: Report "BJF MN Scanner Login Codes";
+        TempBlob: Codeunit "Temp Blob";
+        PdfInStream: InStream;
+        PdfOutStream: OutStream;
+        FirstCharacters: Text;
+    begin
+        // Given a Datalogic scanner and this company
+        this.ChooseSetup(this.DatalogicTok, TempSetup);
+        this.AddCompany(TempLoginCode, CopyStr(CompanyName(), 1, 30), true);
+        ScannerLoginCodes.SetDocument(TempSetup, TempLoginCode);
+
+        // When the report is saved
+        TempBlob.CreateOutStream(PdfOutStream);
+        ScannerLoginCodes.SaveAs('', ReportFormat::Pdf, PdfOutStream);
+
+        // Then the file is a PDF
+        TempBlob.CreateInStream(PdfInStream);
+        PdfInStream.ReadText(FirstCharacters, 4);
+        this.AssertEqual(this.PdfStartTok, FirstCharacters);
+    end;
+
+    /// <summary>Fills in the setup of the first scanner that has the setup id.</summary>
+    /// <param name="SetupId">The setup id of the shipped list.</param>
+    /// <param name="TempSetup">Receives the setup.</param>
+    local procedure ChooseSetup(SetupId: Text; var TempSetup: Record "BJF MN Scanner Code Setup" temporary)
+    var
+        TempScanner: Record "BJF MN Scanner" temporary;
+        Catalog: Codeunit "BJF MN Scanner Catalog";
+    begin
+        Catalog.LoadScanners(TempScanner);
+        TempScanner.SetRange("Setup Id", SetupId);
+        this.AssertTrue(TempScanner.FindFirst(), SetupId);
+        this.ChooseScanner(TempScanner, TempSetup);
+    end;
+
+    /// <summary>Fills in the setup of a scanner. A scanner whose guide gives no values gets typed ones, as the user would do.</summary>
+    /// <param name="TempScanner">The scanner.</param>
+    /// <param name="TempSetup">Receives the setup.</param>
+    local procedure ChooseScanner(var TempScanner: Record "BJF MN Scanner" temporary; var TempSetup: Record "BJF MN Scanner Code Setup" temporary)
+    var
+        TempValues: Record "BJF MN Scanner Values" temporary;
+        Catalog: Codeunit "BJF MN Scanner Catalog";
+    begin
+        Catalog.LoadValues(TempScanner."Setup Id", TempValues);
+        TempSetup.Init();
+        TempSetup.Validate("Scanner Name", TempScanner.Name);
+        TempSetup.Validate("Setup Id", TempScanner."Setup Id");
+        TempSetup.Validate("Scanner Mode", TempScanner."Scanner Mode");
+        TempSetup.Validate("Intent Action", TempValues."Intent Action");
+        TempSetup.Validate("Intent Category", TempValues."Intent Category");
+        TempSetup.Validate("Data Id", TempValues."Data Id");
+        if Catalog.GetReadFromDeviceText(TempScanner."Setup Id") = '' then
+            exit;
+        TempSetup.Validate("Intent Action", this.TypedValueTok);
+        TempSetup.Validate("Data Id", this.TypedValueTok);
+    end;
+
+    /// <summary>Adds a company of this environment to the list.</summary>
+    /// <param name="TempLoginCode">The list.</param>
+    /// <param name="NameToAdd">The company name.</param>
+    /// <param name="IsSelected">Whether the company gets a code.</param>
+    local procedure AddCompany(var TempLoginCode: Record "BJF MN Login Code" temporary; NameToAdd: Text[30]; IsSelected: Boolean)
+    var
+        LoginCodeMgt: Codeunit "BJF MN Login Code Mgt.";
+        LineNo: Integer;
+    begin
+        LineNo := TempLoginCode."Line No." + 10000;
+        TempLoginCode.Init();
+        TempLoginCode.Validate("Line No.", LineNo);
+        TempLoginCode.Validate("Company Name", NameToAdd);
+        TempLoginCode.Validate(Environment, LoginCodeMgt.CurrentEnvironment());
+        TempLoginCode.Validate("Login Name", NameToAdd);
+        TempLoginCode.Validate(Selected, IsSelected);
+        TempLoginCode.Insert(false);
+    end;
+
+    /// <summary>Returns the text of a node, or fails when the node is missing.</summary>
+    /// <param name="XmlDoc">The document.</param>
+    /// <param name="NodePath">The path of the node.</param>
+    /// <returns>The text.</returns>
+    local procedure ReadNode(XmlDoc: XmlDocument; NodePath: Text): Text
+    var
+        FoundNode: XmlNode;
+    begin
+        if not XmlDoc.SelectSingleNode(NodePath, FoundNode) then
+            Error(this.NoNodeErr, NodePath);
+        exit(FoundNode.AsXmlElement().InnerText());
+    end;
+
+    local procedure AssertEqual(Expected: Text; Actual: Text)
+    begin
+        if Expected <> Actual then
+            Error(this.MismatchErr, Expected, Actual);
+    end;
+
+    local procedure AssertTrue(Condition: Boolean; Message: Text)
+    begin
+        if not Condition then
+            Error(ErrorInfo.Create(Message));
+    end;
+
+    var
+        DatalogicTok: Label 'DATALOGIC', Locked = true;
+        CameraTok: Label 'CAMERA', Locked = true;
+        TypedValueTok: Label 'typed.value', Locked = true;
+        OtherEnvironmentTok: Label 'BJFOther', Locked = true;
+        AccentedNameTok: Label 'Café & Søn GmbH', Locked = true;
+        PlaceholderFilterTok: Label '*{*', Locked = true;
+        XmlStartTok: Label '<?xml', Locked = true;
+        PdfStartTok: Label '%PDF', Locked = true;
+        CompanyPathTok: Label '/DeviceSettings/LoginConfiguration/Company', Locked = true;
+        LoginNamePathTok: Label '/DeviceSettings/LoginConfiguration/ConfigurationName', Locked = true;
+        InstancePathTok: Label '/DeviceSettings/LoginConfiguration/Instance', Locked = true;
+        ModePathTok: Label '/DeviceSettings/BarcodeSettings/ScannerMode', Locked = true;
+        SettingsPathTok: Label '/DeviceSettings/BarcodeSettings/Settings', Locked = true;
+        SettingPathTok: Label '/DeviceSettings/BarcodeSettings/Settings/KeyValuePairs[Key="%1"]/Value', Locked = true;
+        ActionKeyTok: Label 'SettingBarcodeDeviceSpecAction', Locked = true;
+        CategoryKeyTok: Label 'SettingBarcodeDeviceSpecCategory', Locked = true;
+        DataIdKeyTok: Label 'SettingBarcodeDeviceSpecDataID', Locked = true;
+        MismatchErr: Label 'Expected %1, got %2.', Comment = '%1 = expected value, %2 = actual value';
+        NoNodeErr: Label 'The code has no node %1.', Comment = '%1 = path of the node';
+        NoPictureErr: Label 'The code has no picture.';
+        TooFewScannersErr: Label 'The shipped list has 100 scanners or fewer.';
+}
