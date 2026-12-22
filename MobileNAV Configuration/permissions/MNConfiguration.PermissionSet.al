@@ -1,5 +1,7 @@
 namespace BradFullwood.MobileNAV.Configuration;
 
+using Microsoft.Foundation.Company;
+using System.Environment;
 using System.Threading;
 
 /// <summary>Full access to the MobileNAV Configuration framework and doctor.</summary>
@@ -41,6 +43,8 @@ permissionset 77780 "BJF MN Configuration"
         table "BJF MN Scanner Values" = X,
         table "BJF MN Setup" = X,
         table "BJF MN User Setup Request" = X,
+        tabledata Company = R,
+        tabledata "Company Information" = R,
         tabledata "Job Queue Entry" = R,
         tabledata "MobileNAV License Setup" = R,
         tabledata "MobileNAV Master Data" = R,
@@ -137,6 +141,8 @@ permissionset 77780 "BJF MN Configuration"
         codeunit "BJF MN Stage Mgt." = X,
         codeunit "BJF MN Table Functions" = X,
         codeunit "BJF MN Vocabulary" = X,
+        codeunit "MobileNAV Platform Specific" = X,
+        codeunit "MobileNAV XML Wrapper" = X,
         page "BJF Diagnostic Findings Part" = X,
         page "BJF MN Button Pick Part" = X,
         page "BJF MN Caption API" = X,
@@ -182,5 +188,6 @@ permissionset 77780 "BJF MN Configuration"
         page "BJF MN Setup API" = X,
         page "BJF MN User Setup API" = X,
         page "BJF MN User Setup Request API" = X,
+        page "MobileNAV Login Configuration" = X,
         report "BJF MN Scanner Login Codes" = X;
 }

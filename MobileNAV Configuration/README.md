@@ -620,7 +620,7 @@ Search for **MobileNAV Scanner Login Codes** (page 77836), or choose **Scanner l
 
 The first page has the steps for the scanner itself, such as the wedge and intent settings. The next page has the MobileNAV steps and a test. Each company then has a page with its QR code. The header shows the picture from Company Information.
 
-The code is a MobileNAV device settings file with one login and the barcode settings. The user scans it with **Scan QR** on the MobileNAV Login screen, and the companies already on the device stay. It holds no user name or password. MobileNAV's General Setup must have the O365 App ID in Business Central online.
+The code is a MobileNAV device settings file with one login and the barcode settings. The user scans it with **Scan QR** on the MobileNAV Login screen, and the companies already on the device stay. It holds no user name or password. The connection comes from the company's own MobileNAV General Setup. A company without one, or one in another environment, uses the setup of the company the page is open in. In Business Central online that setup must have the O365 App ID.
 
 The scanners, values and steps are in `Resources/Scanners/Scanners.json`. To add a device, add it there. A step is a text, and a setting is an array of a name and a value, where `{action}`, `{category}` and `{dataId}` take the values from the page.
 

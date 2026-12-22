@@ -23,7 +23,6 @@ codeunit 77837 "BJF MN Login Code Mgt."
     procedure LoadCompanies(var TempLoginCode: Record "BJF MN Login Code" temporary)
     var
         Company: Record Company;
-        MasterData: Record "MobileNAV Master Data";
         LineNo: Integer;
     begin
         TempLoginCode.Reset();
@@ -37,11 +36,24 @@ codeunit 77837 "BJF MN Login Code Mgt."
                 TempLoginCode.Validate("Company Name", Company.Name);
                 TempLoginCode.Validate(Environment, this.CurrentEnvironment());
                 TempLoginCode.Validate("Login Name", this.DefaultLoginName(TempLoginCode."Company Name", TempLoginCode.Environment));
-                TempLoginCode.Validate("MobileNAV Set Up", this.FindGeneralSetup(Company.Name, MasterData));
+                TempLoginCode.Validate("MobileNAV Set Up", this.IsSetUp(TempLoginCode."Company Name", TempLoginCode.Environment));
                 TempLoginCode.Validate(Selected, TempLoginCode."MobileNAV Set Up");
                 TempLoginCode.Insert(false);
             until Company.Next() = 0;
         if TempLoginCode.FindFirst() then; // Put the caller on the first row. An empty table has none.
+    end;
+
+    /// <summary>Returns whether MobileNAV is set up in a company. A company in another environment cannot be read.</summary>
+    /// <param name="CompanyToUse">The company.</param>
+    /// <param name="EnvironmentToUse">The environment of the company.</param>
+    /// <returns>True when the company is in this environment and has MobileNAV's General Setup.</returns>
+    procedure IsSetUp(CompanyToUse: Text[30]; EnvironmentToUse: Text[50]): Boolean
+    var
+        MasterData: Record "MobileNAV Master Data";
+    begin
+        if (CompanyToUse = '') or (EnvironmentToUse <> this.CurrentEnvironment()) then
+            exit(false);
+        exit(this.FindGeneralSetup(CompanyToUse, MasterData));
     end;
 
     /// <summary>Returns the login name to suggest: the company, and the environment as well when it is not production.</summary>
@@ -122,18 +134,17 @@ codeunit 77837 "BJF MN Login Code Mgt."
     /// <param name="MasterData">Returns the setup, with the connection filled in. It is not saved.</param>
     local procedure GetLoginSetup(var TempLoginCode: Record "BJF MN Login Code" temporary; var MasterData: Record "MobileNAV Master Data")
     var
-        CurrentSetup: Record "MobileNAV Master Data";
         PlatformSpecific: Codeunit "MobileNAV Platform Specific";
         OwnSetup: Boolean;
     begin
-        if not this.FindGeneralSetup(CompanyName(), CurrentSetup) then
-            Error(this.NotSetUpErr, CompanyName());
         if TempLoginCode.Environment = this.CurrentEnvironment() then
             OwnSetup := this.FindGeneralSetup(TempLoginCode."Company Name", MasterData);
-        if OwnSetup then
+        // Every login in the cloud needs an app ID. On-premises a setup without one is complete.
+        if OwnSetup and PlatformSpecific.IsSaaS() then
             OwnSetup := MasterData."O365 App ID" <> '';
         if not OwnSetup then
-            MasterData := CurrentSetup;
+            if not this.FindGeneralSetup(CompanyName(), MasterData) then
+                Error(this.NotSetUpErr, CompanyName());
 
         if PlatformSpecific.IsSaaS() then
             this.FillCloudConnection(MasterData, TempLoginCode.Environment)
@@ -165,9 +176,11 @@ codeunit 77837 "BJF MN Login Code Mgt."
         UrlParts: List of [Text];
     begin
         UrlParts := this.ServiceUrlParts();
-        MasterData."Use SSL" := UrlParts.Get(1) = this.HttpsTok;
-        if MasterData.Server = '' then
+        // A saved server keeps the SSL choice saved with it, because a proxy can use HTTPS where the service itself does not.
+        if MasterData.Server = '' then begin
+            MasterData."Use SSL" := UrlParts.Get(1) = this.HttpsTok;
             MasterData.Server := CopyStr(UrlParts.Get(3), 1, MaxStrLen(MasterData.Server));
+        end;
         MasterData.Instance := EnvironmentToUse;
     end;
 #pragma warning restore PC0037
@@ -257,15 +270,28 @@ codeunit 77837 "BJF MN Login Code Mgt."
         Result: TextBuilder;
         Character: Char;
         CharacterNo: Integer;
+        HighSurrogate: Integer;
     begin
         foreach Character in Source do begin
             CharacterNo := Character;
-            if CharacterNo > 127 then
-                Result.Append(StrSubstNo(this.CharacterReferenceTok, Format(CharacterNo, 0, 9)))
-            else
-                Result.Append(Character);
+            case CharacterNo of
+                0 .. 127:
+                    Result.Append(Character);
+                // An emoji is two characters in AL and one reference in XML.
+                55296 .. 56319:
+                    HighSurrogate := CharacterNo;
+                56320 .. 57343:
+                    Result.Append(this.CharacterReference(65536 + (HighSurrogate - 55296) * 1024 + CharacterNo - 56320));
+                else
+                    Result.Append(this.CharacterReference(CharacterNo));
+            end;
         end;
         exit(Result.ToText());
+    end;
+
+    local procedure CharacterReference(CharacterNo: Integer): Text
+    begin
+        exit(StrSubstNo(this.CharacterReferenceTok, Format(CharacterNo, 0, 9)));
     end;
 
     var
