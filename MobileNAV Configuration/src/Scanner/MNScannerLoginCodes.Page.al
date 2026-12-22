@@ -204,7 +204,10 @@ page 77836 "BJF MN Scanner Login Codes"
     var
         TempValues: Record "BJF MN Scanner Values" temporary;
     begin
-        this.FindScanner();
+        if Rec."Scanner Name" = '' then
+            this.ClearScanner()
+        else
+            this.FindScanner();
         this.Catalog.LoadValues(this.TempScanner."Setup Id", TempValues);
         Rec.Validate("Scanner Name", this.TempScanner.Name);
         Rec.Validate("Setup Id", this.TempScanner."Setup Id");
@@ -217,6 +220,12 @@ page 77836 "BJF MN Scanner Login Codes"
         this.ReadFromDevice := this.ReadFromDeviceText <> '';
         this.DeviceSpecific := Rec."Scanner Mode" = Rec."Scanner Mode"::"Device-specific";
         CurrPage.Update(true);
+    end;
+
+    local procedure ClearScanner()
+    begin
+        this.TempScanner.Init();
+        this.TempScanner.Validate(Name, '');
     end;
 
     local procedure FindScanner()
