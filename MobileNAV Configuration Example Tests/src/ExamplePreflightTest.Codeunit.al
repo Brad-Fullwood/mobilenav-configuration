@@ -25,6 +25,10 @@ codeunit 50164 "Example Preflight Test"
         TempGeneral: Record "MobileNAV Master Data" temporary;
         Severity: Enum "BJF Diagnostic Severity";
     begin
+        if this.Check.CompanyProblem(false, false, TempGeneral, Severity) = '' then
+            Error(this.SetupErr);
+        if Severity <> Severity::Blocker then
+            Error(this.SetupErr);
         if this.Check.CompanyProblem(false, true, TempGeneral, Severity) = '' then
             Error(this.SetupErr);
         if Severity <> Severity::Blocker then
@@ -33,6 +37,28 @@ codeunit 50164 "Example Preflight Test"
             Error(this.SetupErr);
         if Severity <> Severity::Blocker then
             Error(this.SetupErr);
+    end;
+
+    [Test]
+    procedure InvalidDeclarationBlocksHandover()
+    var
+        TempFinding: Record "BJF Diagnostic Finding" temporary;
+        InvalidDeclaration: Codeunit "Example Invalid Declaration";
+        DiagnosticCheck: Interface "BJF Diagnostic Check";
+    begin
+        // Use the same enum dispatch as RunAll without replacing any user's persisted findings.
+        DiagnosticCheck := Enum::"BJF Diagnostic Check Type"::"Example Preflight";
+        BindSubscription(InvalidDeclaration);
+        DiagnosticCheck.RunCheck(TempFinding);
+        UnbindSubscription(InvalidDeclaration);
+
+        TempFinding.Reset();
+        TempFinding.SetRange("Check Type", Enum::"BJF Diagnostic Check Type"::"Example Preflight");
+        TempFinding.SetRange(Severity, Enum::"BJF Diagnostic Severity"::Blocker);
+        TempFinding.SetRange(Fixable, false);
+        TempFinding.SetRange(Message, StrSubstNo(this.MissingPageMsg, 1999999999));
+        if TempFinding.IsEmpty() then
+            Error(this.DeclarationErr);
     end;
 
     [Test]
@@ -60,6 +86,8 @@ codeunit 50164 "Example Preflight Test"
 
     var
         Check: Codeunit "Example Preflight";
+        MissingPageMsg: Label 'Page %1 does not exist.', Comment = '%1 = missing fixture page id';
+        DeclarationErr: Label 'The registered Example check must report the missing page as a non-fixable blocker.';
         DependencyErr: Label 'Only missing or older dependencies should block the Example.';
         SetupErr: Label 'Missing services or General master data must block handover.';
         LoginErr: Label 'Only the company with incomplete custom O365 settings should receive a warning.';

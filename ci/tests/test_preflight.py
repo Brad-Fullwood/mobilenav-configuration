@@ -1,5 +1,6 @@
 """Offline contract between the Example's Doctor check, manifests and handover guide."""
 import json
+import re
 from pathlib import Path
 import unittest
 
@@ -52,3 +53,37 @@ class ExamplePreflight(unittest.TestCase):
         for app, name in ((EXAMPLE, "Example Preflight"), (tests, "Example Preflight Test")):
             permissions = next((app / "permissions").glob("*.PermissionSet.al")).read_text()
             self.assertIn(f'codeunit "{name}" = X', permissions)
+
+    def test_framework_only_doctor_paths(self):
+        # Model the framework role plus its extension only. Never borrow Example MN Config.
+        base = (FRAMEWORK / "permissions/MNConfiguration.PermissionSet.al").read_text()
+        extensions = [p.read_text() for p in (EXAMPLE / "permissions").glob("*.PermissionSetExt.al")]
+        grants = [s for s in extensions if 'extends "BJF MN Configuration"' in s]
+        role = base + "\n".join(grants)
+        page = (FRAMEWORK / "src/UI/MNDoctor.Page.al").read_text()
+        job = (DIAGNOSTICS / "MNDoctorJob.Codeunit.al").read_text()
+        self.assertIn('DoctorRunLog.RunAll(Enum::"BJF Doctor Run Source"::Manual)', page)
+        self.assertIn('this.RunDoctor(Enum::"BJF Doctor Run Source"::"Job Queue")', job)
+        self.assertIn("DoctorRunLog.RunAll(Source)", job)
+        self.assertIn("DiagnosticsRunner.RunAll()", (DIAGNOSTICS / "MNDoctorRunLog.Codeunit.al").read_text())
+        runner = (DIAGNOSTICS / "DiagnosticsRunner.Codeunit.al").read_text()
+        self.assertIn("DiagnosticCheck.RunCheck(Finding)", runner)
+        for entry in ('page "BJF MN Doctor"', 'codeunit "BJF MN Doctor Job"'):
+            with self.subTest(entry=entry):
+                self.assertIn(entry + " = X", role)
+                for name in ("BJF MN Doctor Run Log", "BJF Diagnostics Runner", "BJF MN Provider Assert",
+                             "BJF MN Metadata Validator", "BJF MN Provider Catalog", "BJF MN Config Application",
+                             "BJF MN Service Lookup", "Example Preflight", "Example MN Provider", "Example Captions"):
+                    self.assertIn(f'codeunit "{name}" = X', role, name)
+        self.assertIn('tabledata "MobileNAV Master Data" = R', base)
+        lookup = (FRAMEWORK / "src/MobileNAV/MNServiceLookup.Codeunit.al").read_text()
+        self.assertIn('tabledata "MobileNAV Service Setup" = r', lookup)
+        self.assertIn('tabledata "MobileNAV Service Setup" = r', role, "missing indirect read")
+        self.assertEqual(len(grants), 1)
+        self.assertNotIn("IncludedPermissionSets", grants[0])
+        self.assertCountEqual(re.findall(r'(\w+) "([^"]+)" = (\w+)', grants[0]), [
+            ("codeunit", "Example Preflight", "X"),
+            ("codeunit", "Example MN Provider", "X"),
+            ("codeunit", "Example Captions", "X"),
+            ("tabledata", "MobileNAV Service Setup", "r"),
+        ])
