@@ -22,6 +22,7 @@ permissionset 50100 "Example MN Config"
         codeunit "Example Install" = X,
         codeunit "Example Item Handler" = X,
         codeunit "Example MN Provider" = X,
+        codeunit "Example Preflight" = X,
         codeunit "Example Stock Count Functions" = X,
         page "Example Quick Adjust" = X,
         page "Example Stock Count" = X,

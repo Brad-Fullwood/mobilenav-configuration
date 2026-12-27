@@ -15,6 +15,7 @@ permissionset 50150 "Example MN Tests"
         codeunit "Emulator Test" = X,
         codeunit "Example Cookbook Test" = X,
         codeunit "Example Device Preview Test" = X,
+        codeunit "Example Preflight Test" = X,
         codeunit "Example Provider Test" = X,
         codeunit "Example Test Runner" = X,
         codeunit "Layout Buffer Check Test" = X,
