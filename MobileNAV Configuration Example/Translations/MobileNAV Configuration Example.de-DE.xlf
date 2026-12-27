@@ -579,11 +579,11 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Example Diagnostics - EnumValue Example Preflight - Property Caption</note>
         </trans-unit>
-        <trans-unit id="PermissionSet 867487861 - Property 2879900210" maxwidth="30" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Example Doctor service read</source>
-          <target state="translated">Beispiel-Doktor: Dienstzugriff</target>
+        <trans-unit id="Codeunit 2012239697 - NamedType 2215686428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Cannot check base services. Ask the administrator to verify read access to MobileNAV Service Setup for the account running Doctor.</source>
+          <target state="translated">Die Basisdienste können nicht geprüft werden. Bitten Sie den Administrator, die Leseberechtigung für MobileNAV Service Setup für das Konto zu prüfen, das Doctor ausführt.</target>
           <note from="Developer" annotates="general" priority="2"></note>
-          <note from="Xliff Generator" annotates="general" priority="3">PermissionSet Example Doctor Read - Property Caption</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Example Preflight - NamedType ServiceAccessMsg</note>
         </trans-unit>
       </group>
     </body>

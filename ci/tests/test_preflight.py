@@ -80,17 +80,26 @@ class ExamplePreflight(unittest.TestCase):
         lookup = (FRAMEWORK / "src/MobileNAV/MNServiceLookup.Codeunit.al").read_text()
         self.assertIn('tabledata "MobileNAV Service Setup" = r', lookup)
         self.assertEqual(len(grants), 1)
-        self.assertEqual(re.findall(r"IncludedPermissionSets\s*=\s*([^;]+)", grants[0]), ['"Example Doctor Read"'])
-        read = (EXAMPLE / "permissions/ExampleDoctorRead.PermissionSet.al").read_text()
-        self.assertIn('permissionset 50102 "Example Doctor Read"', read)
-        self.assertIn("Assignable = false", read)
-        self.assertNotIn("IncludedPermissionSets", read)
-        self.assertEqual(re.findall(r"\bPermissions\s*=\s*([^;]+)", read), ['tabledata "MobileNAV Service Setup" = r'])
+        self.assertNotIn("IncludedPermissionSets", grants[0])
+        self.assertNotIn("tabledata", grants[0].lower())
+        example_role = (EXAMPLE / "permissions/ExampleMNConfig.PermissionSet.al").read_text()
+        self.assertIn('tabledata "MobileNAV Service Setup" = r,', example_role)
         self.assertCountEqual(re.findall(r'(\w+) "([^"]+)" = (\w+)', grants[0]), [
             ("codeunit", "Example Preflight", "X"),
             ("codeunit", "Example MN Provider", "X"),
             ("codeunit", "Example Captions", "X"),
         ])
+
+    def test_service_access_precedes_lookup(self):
+        source = (PROVIDER / "ExamplePreflight.Codeunit.al").read_text()
+        guard = "if not this.CheckServiceAccess(ServiceSetup.ReadPermission(), Finding) then"
+        self.assertIn(guard, source)
+        before, after = source.split(guard)
+        self.assertIn("ProviderAssert.ProviderIsValid", before)
+        self.assertNotIn("MobileNAVIsConfigured()", before)
+        self.assertTrue(after.lstrip().startswith("exit;"))
+        self.assertIn("Application.MobileNAVIsConfigured()", after)
+        self.assertIn('tabledata "MobileNAV Service Setup" = r;', before)
 
     def test_preflight_translations(self):
         units = {}
@@ -98,7 +107,7 @@ class ExamplePreflight(unittest.TestCase):
             path = EXAMPLE / f"Translations/MobileNAV Configuration Example.{lang}.xlf"
             units[lang] = {u.attrib["id"]: u for u in ET.parse(path).iterfind(".//{*}trans-unit")}
         source = (PROVIDER / "ExamplePreflight.Codeunit.al").read_text()
-        messages = re.findall(r"Label '([^']+)'", source) + ["Example preflight", "Example Doctor service read"]
+        messages = re.findall(r"Label '([^']+)'", source) + ["Example preflight"]
         for message in messages:
             with self.subTest(message=message):
                 ids = [key for key, unit in units["g"].items() if unit.findtext("{*}source") == message]

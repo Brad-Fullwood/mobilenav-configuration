@@ -20,6 +20,23 @@ codeunit 50164 "Example Preflight Test"
     end;
 
     [Test]
+    procedure DeniedServiceReadBlocksLookup()
+    var
+        TempFinding: Record "BJF Diagnostic Finding" temporary;
+    begin
+        if not this.Check.CheckServiceAccess(true, TempFinding) or not TempFinding.IsEmpty() then
+            Error(this.AccessErr);
+        if this.Check.CheckServiceAccess(false, TempFinding) then
+            Error(this.AccessErr);
+        if not TempFinding.FindFirst() then
+            Error(this.AccessErr);
+        if (TempFinding."Check Type" <> TempFinding."Check Type"::"Example Preflight") or
+           (TempFinding.Severity <> TempFinding.Severity::Blocker) or TempFinding.Fixable or
+           (StrPos(TempFinding.Message, 'MobileNAV Service Setup') = 0) then
+            Error(this.AccessErr);
+    end;
+
+    [Test]
     procedure MissingOrPartialBaseSetup()
     var
         TempGeneral: Record "MobileNAV Master Data" temporary;
@@ -89,6 +106,7 @@ codeunit 50164 "Example Preflight Test"
         MissingPageMsg: Label 'Page %1 does not exist.', Comment = '%1 = missing fixture page id';
         DeclarationErr: Label 'The registered Example check must report the missing page as a non-fixable blocker.';
         DependencyErr: Label 'Only missing or older dependencies should block the Example.';
+        AccessErr: Label 'Denied service access must stop the lookup with a non-fixable permission blocker.';
         SetupErr: Label 'Missing services or General master data must block handover.';
         LoginErr: Label 'Only the company with incomplete custom O365 settings should receive a warning.';
 }

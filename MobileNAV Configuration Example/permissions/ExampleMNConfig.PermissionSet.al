@@ -16,6 +16,7 @@ permissionset 50100 "Example MN Config"
         tabledata "Example Stock Count" = RIMD,
         table "Example Stock Count Line" = X,
         tabledata "Example Stock Count Line" = RIMD,
+        tabledata "MobileNAV Service Setup" = r,
         codeunit "Example Bin Handler" = X,
         codeunit "Example Captions" = X,
         codeunit "Example Count Functions" = X,
