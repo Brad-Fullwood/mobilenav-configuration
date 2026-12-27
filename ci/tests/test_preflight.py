@@ -3,6 +3,7 @@ import json
 import re
 from pathlib import Path
 import unittest
+import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,7 +52,7 @@ class ExamplePreflight(unittest.TestCase):
         runner = (tests / "src/ExampleTestRunner.Codeunit.al").read_text()
         self.assertIn('this.RunTest(Codeunit::"Example Preflight Test")', runner)
         for app, name in ((EXAMPLE, "Example Preflight"), (tests, "Example Preflight Test")):
-            permissions = next((app / "permissions").glob("*.PermissionSet.al")).read_text()
+            permissions = "".join(p.read_text() for p in (app / "permissions").glob("*.PermissionSet.al"))
             self.assertIn(f'codeunit "{name}" = X', permissions)
 
     def test_framework_only_doctor_paths(self):
@@ -78,12 +79,32 @@ class ExamplePreflight(unittest.TestCase):
         self.assertIn('tabledata "MobileNAV Master Data" = R', base)
         lookup = (FRAMEWORK / "src/MobileNAV/MNServiceLookup.Codeunit.al").read_text()
         self.assertIn('tabledata "MobileNAV Service Setup" = r', lookup)
-        self.assertIn('tabledata "MobileNAV Service Setup" = r', role, "missing indirect read")
         self.assertEqual(len(grants), 1)
-        self.assertNotIn("IncludedPermissionSets", grants[0])
+        self.assertEqual(re.findall(r"IncludedPermissionSets\s*=\s*([^;]+)", grants[0]), ['"Example Doctor Read"'])
+        read = (EXAMPLE / "permissions/ExampleDoctorRead.PermissionSet.al").read_text()
+        self.assertIn('permissionset 50102 "Example Doctor Read"', read)
+        self.assertIn("Assignable = false", read)
+        self.assertNotIn("IncludedPermissionSets", read)
+        self.assertEqual(re.findall(r"\bPermissions\s*=\s*([^;]+)", read), ['tabledata "MobileNAV Service Setup" = r'])
         self.assertCountEqual(re.findall(r'(\w+) "([^"]+)" = (\w+)', grants[0]), [
             ("codeunit", "Example Preflight", "X"),
             ("codeunit", "Example MN Provider", "X"),
             ("codeunit", "Example Captions", "X"),
-            ("tabledata", "MobileNAV Service Setup", "r"),
         ])
+
+    def test_preflight_translations(self):
+        units = {}
+        for lang in ("g", "de-DE"):
+            path = EXAMPLE / f"Translations/MobileNAV Configuration Example.{lang}.xlf"
+            units[lang] = {u.attrib["id"]: u for u in ET.parse(path).iterfind(".//{*}trans-unit")}
+        source = (PROVIDER / "ExamplePreflight.Codeunit.al").read_text()
+        messages = re.findall(r"Label '([^']+)'", source) + ["Example preflight", "Example Doctor service read"]
+        for message in messages:
+            with self.subTest(message=message):
+                ids = [key for key, unit in units["g"].items() if unit.findtext("{*}source") == message]
+                self.assertEqual(len(ids), 1)
+                translated = units["de-DE"][ids[0]]
+                self.assertEqual(translated.findtext("{*}source"), message)
+                target = translated.findtext("{*}target")
+                self.assertTrue(target)
+                self.assertCountEqual(re.findall(r"%[0-9]+", message), re.findall(r"%[0-9]+", target))

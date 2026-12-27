@@ -7,6 +7,8 @@ codeunit 50107 "Example Preflight" implements "BJF Diagnostic Check"
 {
     Permissions = tabledata "MobileNAV Master Data" = r;
 
+    /// <summary>Checks installed dependencies, the Example declaration and current company setup.</summary>
+    /// <param name="Finding">Receives each problem without applying fixes.</param>
     procedure RunCheck(var Finding: Record "BJF Diagnostic Finding")
     var
         MasterData: Record "MobileNAV Master Data";
@@ -49,6 +51,10 @@ codeunit 50107 "Example Preflight" implements "BJF Diagnostic Check"
     end;
 
     /// <summary>Compare a prospective package as well as an installed module, without installing it.</summary>
+    /// <param name="AppName">Dependency name shown in the finding.</param>
+    /// <param name="Installed">Package version, or blank when missing.</param>
+    /// <param name="Minimum">Minimum version from the Example manifest.</param>
+    /// <returns>The dependency problem, or blank for a compatible package.</returns>
     procedure DependencyProblem(AppName: Text; Installed: Text; Minimum: Text): Text
     begin
         if Installed = '' then
@@ -59,6 +65,11 @@ codeunit 50107 "Example Preflight" implements "BJF Diagnostic Check"
     end;
 
     /// <summary>MobileNAVIsConfigured tests services only. Check General separately, including custom O365 setup.</summary>
+    /// <param name="HasServices">Whether the company has base services.</param>
+    /// <param name="HasGeneral">Whether the General row exists.</param>
+    /// <param name="MasterData">General settings for this company.</param>
+    /// <param name="Severity">Severity of the returned finding.</param>
+    /// <returns>The setup problem, or blank if no problem was found.</returns>
     procedure CompanyProblem(HasServices: Boolean; HasGeneral: Boolean; MasterData: Record "MobileNAV Master Data"; var Severity: Enum "BJF Diagnostic Severity"): Text
     begin
         Severity := Severity::Blocker;
@@ -67,12 +78,21 @@ codeunit 50107 "Example Preflight" implements "BJF Diagnostic Check"
         if not HasGeneral then
             exit(this.GeneralMsg);
         Severity := Severity::Warning;
-        if (MasterData."Authentication Type" = MasterData."Authentication Type"::O365) and (MasterData."O365 App ID" <> '') then
-            if (MasterData."O365 Tenant ID" = '') or (MasterData."O365 Redirect URI" = '') or (MasterData."O365 App ID URI" = '') then
-                exit(this.LoginMsg);
+        if this.IncompleteCustomLogin(MasterData) then
+            exit(this.LoginMsg);
         exit('');
     end;
 
+    // MobileNAV can supply defaults without a custom app ID. Only check explicit O365 settings.
+    local procedure IncompleteCustomLogin(MasterData: Record "MobileNAV Master Data"): Boolean
+    begin
+        if (MasterData."Authentication Type" = MasterData."Authentication Type"::O365) and (MasterData."O365 App ID" <> '') then
+            exit((MasterData."O365 Tenant ID" = '') or (MasterData."O365 Redirect URI" = '') or (MasterData."O365 App ID URI" = ''));
+        exit(false);
+    end;
+
+    /// <summary>Rejects automatic changes to packages or company settings.</summary>
+    /// <param name="Finding">The selected preflight finding.</param>
     procedure ApplyFix(var Finding: Record "BJF Diagnostic Finding")
     begin
         Error(this.NoAutomaticFixErr);

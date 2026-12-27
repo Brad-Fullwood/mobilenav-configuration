@@ -531,6 +531,60 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Report Example Stock Count - ReportLayout StockCountLayout - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2012239697 - NamedType 3878755319" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 is missing. Check the dependency package and confirm version %2 or later.</source>
+          <target state="translated">%1 fehlt. Prüfen Sie das Abhängigkeitspaket und stellen Sie sicher, dass mindestens Version %2 vorliegt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = app, %2 = minimum version</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Example Preflight - NamedType MissingMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2012239697 - NamedType 2080921331" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 is at %2. Select version %3 or later before handover.</source>
+          <target state="translated">%1 hat die Version %2. Wählen Sie vor der Übergabe Version %3 oder höher.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = app, %2 = installed version, %3 = minimum version</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Example Preflight - NamedType OlderMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2012239697 - NamedType 3380917954" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1: %2</source>
+          <target state="translated">%1: %2</target>
+          <note from="Developer" annotates="general" priority="2">%1 = company, %2 = setup problem</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Example Preflight - NamedType CompanyMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2012239697 - NamedType 2367573713" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No base services. Run the MobileNAV Setup Wizard before applying the Example.</source>
+          <target state="translated">Die Basisdienste fehlen. Führen Sie den MobileNAV-Einrichtungsassistenten aus, bevor Sie die Beispielkonfiguration anwenden.</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Example Preflight - NamedType ServicesMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2012239697 - NamedType 4079830273" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Services exist without General master data. Review the MobileNAV Setup Wizard before applying the Example.</source>
+          <target state="translated">Dienste sind vorhanden, aber die allgemeinen Stammdaten fehlen. Prüfen Sie vor dem Anwenden der Beispielkonfiguration die Einstellungen im MobileNAV-Einrichtungsassistenten.</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Example Preflight - NamedType GeneralMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2012239697 - NamedType 928707054" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Custom O365 setup is incomplete. Confirm the tenant ID, redirect URI and app ID URI with the administrator before handover.</source>
+          <target state="translated">Die benutzerdefinierte O365-Einrichtung ist unvollständig. Prüfen Sie vor der Übergabe die Mandanten-ID, den Umleitungs-URI und den App-ID-URI mit dem Administrator.</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Example Preflight - NamedType LoginMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2012239697 - NamedType 677163386" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This finding has no automatic fix.</source>
+          <target state="translated">Für diesen Befund gibt es keine automatische Korrektur.</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Example Preflight - NamedType NoAutomaticFixErr</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 2677119432 - EnumValue 2012239697 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1973408873">
+          <source>Example preflight</source>
+          <target state="translated">Vorabprüfung der Beispielkonfiguration</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Example Diagnostics - EnumValue Example Preflight - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PermissionSet 867487861 - Property 2879900210" maxwidth="30" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Example Doctor service read</source>
+          <target state="translated">Beispiel-Doktor: Dienstzugriff</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">PermissionSet Example Doctor Read - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>

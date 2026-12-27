@@ -8,9 +8,9 @@ using BradFullwood.MobileNAV.Configuration;
 /// </summary>
 permissionsetextension 50101 "Example Doctor" extends "BJF MN Configuration"
 {
+    IncludedPermissionSets = "Example Doctor Read";
     Permissions =
-        codeunit "Example Preflight" = X,
-        codeunit "Example MN Provider" = X,
         codeunit "Example Captions" = X,
-        tabledata "MobileNAV Service Setup" = r;
+        codeunit "Example MN Provider" = X,
+        codeunit "Example Preflight" = X;
 }
