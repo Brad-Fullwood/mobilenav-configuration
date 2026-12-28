@@ -585,6 +585,42 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Example Preflight - NamedType ServiceAccessMsg</note>
         </trans-unit>
+        <trans-unit id="PageExtension 1627527187 - Action 109588042 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 799089619">
+          <source>Check the MobileNAV Example in this company without starting a setup guide or applying configuration.</source>
+          <target state="translated">Prüft das MobileNAV-Beispiel in diesem Mandanten, ohne einen Assistenten zu starten oder die Konfiguration anzuwenden.</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Assisted Setup - Action RunExamplePreflight - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1627527187 - Action 109588042 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 799089619">
+          <source>Run Example preflight</source>
+          <target state="translated">Beispielvorprüfung ausführen</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Assisted Setup - Action RunExamplePreflight - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1627527187 - NamedType 1535959967" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 799089619">
+          <source>No Example preflight result was recorded. Check your permissions and run the check again.</source>
+          <target state="translated">Für die Beispielvorprüfung wurde kein Ergebnis gespeichert. Prüfen Sie Ihre Berechtigungen und führen Sie die Prüfung erneut aus.</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Assisted Setup - NamedType NotRunMsg</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1627527187 - NamedType 2111862515" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 799089619">
+          <source>Example preflight completed with no blockers or warnings.</source>
+          <target state="translated">Die Beispielvorprüfung wurde ohne blockierende Fehler oder Warnungen abgeschlossen.</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Assisted Setup - NamedType PassedMsg</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1627527187 - NamedType 1442386437" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 799089619">
+          <source>Example preflight\%1</source>
+          <target state="translated">Beispielvorprüfung\%1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = findings for the current user</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Assisted Setup - NamedType ResultsMsg</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1627527187 - NamedType 3594528288" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 799089619">
+          <source>[%1] %2</source>
+          <target state="translated">[%1] %2</target>
+          <note from="Developer" annotates="general" priority="2">%1 = severity, %2 = finding</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Assisted Setup - NamedType FindingMsg</note>
+        </trans-unit>
       </group>
     </body>
   </file>

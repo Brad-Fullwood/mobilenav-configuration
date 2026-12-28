@@ -11,6 +11,7 @@ EXAMPLE = ROOT / "MobileNAV Configuration Example"
 FRAMEWORK = ROOT / "MobileNAV Configuration"
 PROVIDER = EXAMPLE / "src/Provider"
 DIAGNOSTICS = FRAMEWORK / "src/Diagnostics/Framework"
+ACTION = PROVIDER / "ExamplePreflight.PageExt.al"
 
 
 def manifest(app):
@@ -18,6 +19,57 @@ def manifest(app):
 
 
 class ExamplePreflight(unittest.TestCase):
+    def test_assisted_setup_action_visibility(self):
+        source = ACTION.read_text()
+        self.assertIn('pageextension 50102 "Example Assisted Setup" extends "Assisted Setup"', source)
+        self.assertIn('AccessByPermission = codeunit "Example Preflight" = X;', source)
+        self.assertIn("Visible = this.ShowPreflight;", source)
+        self.assertIn("GuiAllowed() and (UserId() <> '') and not AgentSession.IsAgentSession(AgentProvider)", source)
+        self.assertRegex(source, r"if not this.ShowPreflight then\s+exit;\s+CheckTypes.Add")
+        self.assertNotIn("Permissions =", source)
+
+    def test_targeted_run_is_scoped_to_current_user_and_example(self):
+        source = ACTION.read_text()
+        check = 'Enum::"BJF Diagnostic Check Type"::"Example Preflight"'
+        self.assertEqual(source.count("CheckTypes.Add("), 1)
+        self.assertIn(f"CheckTypes.Add({check});", source)
+        self.assertIn('Runner: Codeunit "BJF Diagnostics Runner";', source)
+        self.assertRegex(source, r"Runner.Run\(CheckTypes\);\s+this.ShowResults\(\);")
+        self.assertEqual(re.findall(r"Finding\.SetRange\((.+)\);", source.split("Finding.FindSet()")[0]),
+                         ['"User ID", UserId()', f'"Check Type", {check}'])
+        for forbidden in ("RunAll", "ConfigCheckTypes", "Finding.Reset", "ChangeCompany",
+                          "MobileNAV Service Setup", "MobileNAV Master Data", "ApplyFix", "GetLastError"):
+            self.assertNotIn(forbidden, source)
+
+    def test_preflight_results_distinguish_unconfirmed_pass_and_blocker(self):
+        source = ACTION.read_text()
+        runner = (DIAGNOSTICS / "DiagnosticsRunner.Codeunit.al").read_text()
+        self.assertIn('Finding.Add(CheckTypes.Get(1), Enum::"BJF Diagnostic Severity"::Info, this.AllPassedMsg)', runner)
+        self.assertRegex(source, r"if not Finding.FindSet\(\) then begin\s+Message\(this.NotRunMsg\);\s+exit;")
+        self.assertRegex(source, r"if Finding.Severity <> Finding.Severity::Info then\s+"
+                                 r"Results.AppendLine\(StrSubstNo\(this.FindingMsg, Format\(Finding.Severity\), Finding.Message\)\)")
+        self.assertRegex(source, r"if Results.Length\(\) = 0 then\s+Message\(this.PassedMsg\)\s+else\s+"
+                                 r"Message\(this.ResultsMsg, Results.ToText\(\)\)")
+
+    def test_assisted_setup_translations(self):
+        source = ACTION.read_text()
+        texts = dict(re.findall(r"(Caption|ToolTip|\w+Msg)(?: =|: Label) '([^']+)'", source))
+        self.assertEqual(set(texts), {"Caption", "ToolTip", "NotRunMsg", "PassedMsg", "ResultsMsg", "FindingMsg"})
+        for lang in ("g", "de-DE"):
+            path = EXAMPLE / f"Translations/MobileNAV Configuration Example.{lang}.xlf"
+            units = {u.findtext('{*}note[@from="Xliff Generator"]').split()[-1]: u
+                     for u in ET.parse(path).iterfind(".//{*}trans-unit")
+                     if u.attrib["id"].startswith("PageExtension 1627527187 - ")}
+            self.assertEqual(set(units), set(texts))
+            for name, unit in units.items():
+                self.assertEqual(unit.findtext("{*}source"), texts[name])
+                if lang == "de-DE":
+                    target = unit.findtext("{*}target")
+                    self.assertTrue(target)
+                    self.assertCountEqual(re.findall(r"%\d+", texts[name]), re.findall(r"%\d+", target))
+        self.assertIn("kein Ergebnis", units["NotRunMsg"].findtext("{*}target"))
+        self.assertIn("ohne blockierende Fehler", units["PassedMsg"].findtext("{*}target"))
+
     def test_dependency_floors(self):
         source = (PROVIDER / "ExamplePreflight.Codeunit.al").read_text()
         for dep in manifest(EXAMPLE)["dependencies"]:
