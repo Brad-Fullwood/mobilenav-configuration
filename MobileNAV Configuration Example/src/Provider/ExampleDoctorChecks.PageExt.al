@@ -46,6 +46,7 @@ pageextension 50102 "Example Doctor Checks" extends "BJF MN Doctor Checks"
     begin
         Finding.SetRange("User ID", UserId());
         Finding.SetRange("Check Type", Enum::"BJF Diagnostic Check Type"::"Example Preflight");
+        Finding.SetLoadFields(Finding.Severity, Finding.Message);
         // The runner writes an Info row on success. No rows cannot confirm a completed check.
         if not Finding.FindSet() then begin
             Message(NotRunMsg);

@@ -11,7 +11,7 @@ EXAMPLE = ROOT / "MobileNAV Configuration Example"
 FRAMEWORK = ROOT / "MobileNAV Configuration"
 PROVIDER = EXAMPLE / "src/Provider"
 DIAGNOSTICS = FRAMEWORK / "src/Diagnostics/Framework"
-ACTION = PROVIDER / "ExamplePreflight.PageExt.al"
+ACTION = PROVIDER / "ExampleDoctorChecks.PageExt.al"
 
 
 def manifest(app):
@@ -55,6 +55,7 @@ class ExamplePreflight(unittest.TestCase):
         self.assertIn(f"CheckTypes.Add({check});", source)
         self.assertIn('Runner: Codeunit "BJF Diagnostics Runner";', source)
         self.assertRegex(source, r"Runner.Run\(CheckTypes\);\s+this.ShowResults\(\);")
+        self.assertIn("Finding.SetLoadFields(Finding.Severity, Finding.Message);", source.split("Finding.FindSet()")[0])
         self.assertEqual(re.findall(r"Finding\.SetRange\((.+)\);", source.split("Finding.FindSet()")[0]),
                          ['"User ID", UserId()', f'"Check Type", {check}'])
         for forbidden in ("RunAll", "ConfigCheckTypes", "Finding.Reset", "ChangeCompany",
