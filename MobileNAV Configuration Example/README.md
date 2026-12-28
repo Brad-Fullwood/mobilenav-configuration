@@ -79,6 +79,8 @@ Use one checklist per company. The Example can only contribute its Doctor check 
 3. [ ] In **MobileNAV Doctor**, choose **Run all diagnostics**. Confirm **Example preflight** is registered. Opening Doctor runs only the framework configuration checks. Review MobileNAV Version, Config Background Job, Config Services, Config Profiles and Config Apply State. Stop on blockers and investigate warnings.
 4. [ ] Preview the Example and review unsupported declarations or service conflicts before applying. After an authorised interactive apply, rerun all diagnostics. Verify the provider is applied with no pending device handover. Record the result, unresolved findings and handover owner for this company.
 
+If Doctor reports **Could not verify company setup**, stop. Ask the administrator to check the account running the manual or scheduled check for read access to MobileNAV Service Setup and MobileNAV Master Data. Rerun diagnostics in the same company. A failed lookup does not establish that services are missing. Run the Setup Wizard only after a successful lookup confirms there are no base services.
+
 The check reads installed modules and company setup. It uses the framework’s provider validator to report unsupported declarations as blockers. It cannot predict schema synchronisation or prove a device login. For WMS upgrades, follow the [separate WMS instructions](../MobileNAV%20Configuration%20WMS/README.md#upgrading-from-46).
 
 ## Build it

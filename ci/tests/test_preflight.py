@@ -90,16 +90,28 @@ class ExamplePreflight(unittest.TestCase):
             ("codeunit", "Example Captions", "X"),
         ])
 
-    def test_service_access_precedes_lookup(self):
+    def test_delegated_lookup_keeps_failure_distinct_from_empty(self):
         source = (PROVIDER / "ExamplePreflight.Codeunit.al").read_text()
-        guard = "if not this.CheckServiceAccess(ServiceSetup.ReadPermission(), Finding) then"
-        self.assertIn(guard, source)
+        self.assertNotIn('tabledata "MobileNAV Service Setup"', source)
+        self.assertNotIn('Record "MobileNAV Service Setup"', source)
+        self.assertNotIn("GetLastError", source)
+        self.assertNotIn(".GetStatus(", source)
+        self.assertEqual(source.count("Application.MobileNAVIsConfigured()"), 1)
+        self.assertRegex(source, r"\[TryFunction\]\s+local procedure TryReadServices\(var HasServices: Boolean\)"
+                                 r'\s+var\s+Application: Codeunit "BJF MN Config Application";'
+                                 r"\s+begin\s+HasServices := Application.MobileNAVIsConfigured\(\);\s+end;")
+        guard = "if not this.CheckSetupRead(this.TryReadServices(HasServices), Finding) then"
         before, after = source.split(guard)
         self.assertIn("ProviderAssert.ProviderIsValid", before)
-        self.assertNotIn("MobileNAVIsConfigured()", before)
         self.assertTrue(after.lstrip().startswith("exit;"))
-        self.assertIn("Application.MobileNAVIsConfigured()", after)
-        self.assertIn('tabledata "MobileNAV Service Setup" = r;', before)
+        self.assertIn("this.CompanyProblem(HasServices, HasGeneral,", after)
+
+    def test_general_read_requires_services_and_access(self):
+        source = (PROVIDER / "ExamplePreflight.Codeunit.al").read_text()
+        self.assertRegex(source, r"if HasServices then begin\s+"
+                                 r"if not this.CheckSetupRead\(MasterData.ReadPermission\(\), Finding\) then\s+exit;\s+"
+                                 r"MasterData.SetLoadFields\([^;]+;\s+HasGeneral := MasterData.Get\(")
+        self.assertIn("Could not verify", source)
 
     def test_preflight_translations(self):
         units = {}

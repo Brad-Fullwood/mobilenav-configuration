@@ -580,8 +580,8 @@
           <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Example Diagnostics - EnumValue Example Preflight - Property Caption</note>
         </trans-unit>
         <trans-unit id="Codeunit 2012239697 - NamedType 2215686428" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Cannot check base services. Ask the administrator to verify read access to MobileNAV Service Setup for the account running Doctor.</source>
-          <target state="translated">Die Basisdienste können nicht geprüft werden. Bitten Sie den Administrator, die Leseberechtigung für MobileNAV Service Setup für das Konto zu prüfen, das Doctor ausführt.</target>
+          <source>Could not verify company setup. Ask the administrator to check the Doctor account’s read access to MobileNAV Service Setup and MobileNAV Master Data, then rerun diagnostics.</source>
+          <target state="translated">Die Mandanteneinrichtung konnte nicht geprüft werden. Lassen Sie die Leserechte des Doctor-Kontos für MobileNAV Service Setup und MobileNAV Master Data prüfen und führen Sie die Diagnose erneut aus.</target>
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Example Preflight - NamedType ServiceAccessMsg</note>
         </trans-unit>

@@ -484,7 +484,7 @@
           <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Example Diagnostics - EnumValue Example Preflight - Property Caption</note>
         </trans-unit>
         <trans-unit id="Codeunit 2012239697 - NamedType 2215686428" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Cannot check base services. Ask the administrator to verify read access to MobileNAV Service Setup for the account running Doctor.</source>
+          <source>Could not verify company setup. Ask the administrator to check the Doctor account’s read access to MobileNAV Service Setup and MobileNAV Master Data, then rerun diagnostics.</source>
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Example Preflight - NamedType ServiceAccessMsg</note>
         </trans-unit>
