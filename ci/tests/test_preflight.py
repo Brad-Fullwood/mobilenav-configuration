@@ -23,7 +23,7 @@ class ExamplePreflight(unittest.TestCase):
         source = ACTION.read_text()
         self.assertIn('pageextension 50102 "Example Assisted Setup" extends "Assisted Setup"', source)
         self.assertIn('AccessByPermission = codeunit "Example Preflight" = X;', source)
-        self.assertIn("Visible = this.ShowPreflight;", source)
+        self.assertIn("Visible = ShowPreflight;", source)
         self.assertIn("GuiAllowed() and (UserId() <> '') and not AgentSession.IsAgentSession(AgentProvider)", source)
         self.assertRegex(source, r"if not this.ShowPreflight then\s+exit;\s+CheckTypes.Add")
         self.assertNotIn("Permissions =", source)

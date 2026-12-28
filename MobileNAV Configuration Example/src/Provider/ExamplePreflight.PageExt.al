@@ -19,7 +19,7 @@ pageextension 50102 "Example Assisted Setup" extends "Assisted Setup"
                 Image = TestReport;
                 Scope = Page;
                 ToolTip = 'Check the MobileNAV Example in this company without starting a setup guide or applying configuration.';
-                Visible = this.ShowPreflight;
+                Visible = ShowPreflight;
 
                 trigger OnAction()
                 var
