@@ -113,12 +113,36 @@ class ExamplePreflight(unittest.TestCase):
                                  r"MasterData.SetLoadFields\([^;]+;\s+HasGeneral := MasterData.Get\(")
         self.assertIn("Could not verify", source)
 
+    def test_setup_blockers_use_distinct_advice_without_fixes(self):
+        source = (PROVIDER / "ExamplePreflight.Codeunit.al").read_text()
+        self.assertRegex(source, r"Severity := Severity::Blocker;\s+"
+                                 r"if not HasServices then\s+exit\(this.ServicesMsg\);\s+"
+                                 r"if not HasGeneral then\s+exit\(this.GeneralMsg\);")
+        # Doctor's Add overload leaves Fixable false. AddWithFix would offer a repair.
+        self.assertNotIn("AddWithFix", source)
+        self.assertIn('Finding.Add(Finding."Check Type"::"Example Preflight", Finding.Severity::Blocker, '
+                      'StrSubstNo(this.CompanyMsg, CompanyName(), this.ServiceAccessMsg));', source)
+        self.assertIn('Finding.Add(Finding."Check Type"::"Example Preflight", Severity, '
+                      'StrSubstNo(this.CompanyMsg, CompanyName(), Problem));', source)
+
     def test_preflight_translations(self):
         units = {}
         for lang in ("g", "de-DE"):
             path = EXAMPLE / f"Translations/MobileNAV Configuration Example.{lang}.xlf"
             units[lang] = {u.attrib["id"]: u for u in ET.parse(path).iterfind(".//{*}trans-unit")}
         source = (PROVIDER / "ExamplePreflight.Codeunit.al").read_text()
+        fixture = (ROOT / "MobileNAV Configuration Example Tests/src/ExamplePreflightTest.Codeunit.al").read_text()
+        expected = dict(re.findall(r"(\w+)Tok: Label '([^']+)', Locked = true", fixture))
+        labels = dict(re.findall(r"(\w+)Msg: Label '([^']+)'", source))
+        for name in ("ServiceAccess", "Services", "General"):
+            with self.subTest(advice=name):
+                self.assertEqual(labels[name], expected[name + "En"])
+                note = f"Codeunit Example Preflight - NamedType {name}Msg"
+                ids = [key for key, unit in units["g"].items()
+                       if unit.findtext('{*}note[@from="Xliff Generator"]') == note]
+                self.assertEqual(len(ids), 1)
+                self.assertEqual(units["g"][ids[0]].findtext("{*}source"), expected[name + "En"])
+                self.assertEqual(units["de-DE"][ids[0]].findtext("{*}target"), expected[name + "De"])
         messages = re.findall(r"Label '([^']+)'", source) + ["Example preflight"]
         for message in messages:
             with self.subTest(message=message):

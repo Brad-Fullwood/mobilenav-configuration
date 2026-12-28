@@ -38,28 +38,35 @@ codeunit 50164 "Example Preflight Test"
         if not TempFinding.FindFirst() then
             Error(this.AccessErr);
         if (TempFinding."Check Type" <> TempFinding."Check Type"::"Example Preflight") or
-           (TempFinding.Severity <> TempFinding.Severity::Blocker) or TempFinding.Fixable or
-           (StrPos(TempFinding.Message, 'MobileNAV Service Setup') = 0) then
+           (TempFinding.Severity <> TempFinding.Severity::Blocker) or TempFinding.Fixable then
             Error(this.AccessErr);
+        this.AssertAdvice(TempFinding.Message, StrSubstNo(this.CompanyTok, CompanyName(), this.ServiceAccessEnTok),
+                          StrSubstNo(this.CompanyTok, CompanyName(), this.ServiceAccessDeTok));
     end;
 
     [Test]
     procedure MissingOrPartialBaseSetup()
+    begin
+        this.AssertMissingSetup(false, false, this.ServicesEnTok, this.ServicesDeTok);
+        this.AssertMissingSetup(false, true, this.ServicesEnTok, this.ServicesDeTok);
+        this.AssertMissingSetup(true, false, this.GeneralEnTok, this.GeneralDeTok);
+    end;
+
+    local procedure AssertMissingSetup(HasServices: Boolean; HasGeneral: Boolean; English: Text; German: Text)
     var
         TempGeneral: Record "MobileNAV Master Data" temporary;
         Severity: Enum "BJF Diagnostic Severity";
+        Problem: Text;
     begin
-        if this.Check.CompanyProblem(false, false, TempGeneral, Severity) = '' then
-            Error(this.SetupErr);
+        Problem := this.Check.CompanyProblem(HasServices, HasGeneral, TempGeneral, Severity);
         if Severity <> Severity::Blocker then
             Error(this.SetupErr);
-        if this.Check.CompanyProblem(false, true, TempGeneral, Severity) = '' then
-            Error(this.SetupErr);
-        if Severity <> Severity::Blocker then
-            Error(this.SetupErr);
-        if this.Check.CompanyProblem(true, false, TempGeneral, Severity) = '' then
-            Error(this.SetupErr);
-        if Severity <> Severity::Blocker then
+        this.AssertAdvice(Problem, English, German);
+    end;
+
+    local procedure AssertAdvice(Problem: Text; English: Text; German: Text)
+    begin
+        if (Problem <> English) and (Problem <> German) then
             Error(this.SetupErr);
     end;
 
@@ -110,10 +117,17 @@ codeunit 50164 "Example Preflight Test"
 
     var
         Check: Codeunit "Example Preflight";
+        CompanyTok: Label '%1: %2', Locked = true, Comment = '%1 = company, %2 = setup problem';
+        ServicesEnTok: Label 'No base services. Run the MobileNAV Setup Wizard before applying the Example.', Locked = true;
+        ServicesDeTok: Label 'Die Basisdienste fehlen. Führen Sie den MobileNAV-Einrichtungsassistenten aus, bevor Sie die Beispielkonfiguration anwenden.', Locked = true;
+        GeneralEnTok: Label 'Services exist without General master data. Review the MobileNAV Setup Wizard before applying the Example.', Locked = true;
+        GeneralDeTok: Label 'Dienste sind vorhanden, aber die allgemeinen Stammdaten fehlen. Prüfen Sie vor dem Anwenden der Beispielkonfiguration die Einstellungen im MobileNAV-Einrichtungsassistenten.', Locked = true;
+        ServiceAccessEnTok: Label 'Could not verify company setup. Ask the administrator to check the Doctor account’s read access to MobileNAV Service Setup and MobileNAV Master Data, then rerun diagnostics.', Locked = true;
+        ServiceAccessDeTok: Label 'Die Mandanteneinrichtung konnte nicht geprüft werden. Lassen Sie die Leserechte des Doctor-Kontos für MobileNAV Service Setup und MobileNAV Master Data prüfen und führen Sie die Diagnose erneut aus.', Locked = true;
         MissingPageMsg: Label 'Page %1 does not exist.', Comment = '%1 = missing fixture page id';
         DeclarationErr: Label 'The registered Example check must report the missing page as a non-fixable blocker.';
         DependencyErr: Label 'Only missing or older dependencies should block the Example.';
         AccessErr: Label 'Only an unsuccessful setup check should produce a non-fixable verification blocker.';
-        SetupErr: Label 'Missing services or General master data must block handover.';
+        SetupErr: Label 'The setup blocker must give the expected advice for this company.';
         LoginErr: Label 'Only the company with incomplete custom O365 settings should receive a warning.';
 }
