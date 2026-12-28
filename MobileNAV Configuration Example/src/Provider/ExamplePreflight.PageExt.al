@@ -24,7 +24,7 @@ pageextension 50102 "Example Doctor Checks" extends "BJF MN Doctor Checks"
                     Runner: Codeunit "BJF Diagnostics Runner";
                     CheckTypes: List of [Enum "BJF Diagnostic Check Type"];
                 begin
-                    if not this.ShowPreflight then
+                    if not ShowPreflight then
                         exit;
                     CheckTypes.Add(Enum::"BJF Diagnostic Check Type"::"Example Preflight");
                     Runner.Run(CheckTypes);
@@ -36,7 +36,7 @@ pageextension 50102 "Example Doctor Checks" extends "BJF MN Doctor Checks"
 
     trigger OnOpenPage()
     begin
-        this.ShowPreflight := GuiAllowed() and (CurrentClientType() = ClientType::Web) and (UserId() <> '');
+        ShowPreflight := GuiAllowed() and (CurrentClientType() = ClientType::Web) and (UserId() <> '');
     end;
 
     local procedure ShowResults()
@@ -48,17 +48,17 @@ pageextension 50102 "Example Doctor Checks" extends "BJF MN Doctor Checks"
         Finding.SetRange("Check Type", Enum::"BJF Diagnostic Check Type"::"Example Preflight");
         // The runner writes an Info row on success. No rows cannot confirm a completed check.
         if not Finding.FindSet() then begin
-            Message(this.NotRunMsg);
+            Message(NotRunMsg);
             exit;
         end;
         repeat
             if Finding.Severity <> Finding.Severity::Info then
-                Results.AppendLine(StrSubstNo(this.FindingMsg, Format(Finding.Severity), Finding.Message));
+                Results.AppendLine(StrSubstNo(FindingMsg, Format(Finding.Severity), Finding.Message));
         until Finding.Next() = 0;
         if Results.Length() = 0 then
-            Message(this.PassedMsg)
+            Message(PassedMsg)
         else
-            Message(this.ResultsMsg, Results.ToText());
+            Message(ResultsMsg, Results.ToText());
     end;
 
     var

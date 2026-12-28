@@ -24,8 +24,9 @@ class ExamplePreflight(unittest.TestCase):
         self.assertIn('pageextension 50102 "Example Doctor Checks" extends "BJF MN Doctor Checks"', source)
         self.assertIn('AccessByPermission = codeunit "Example Preflight" = X;', source)
         self.assertIn("Visible = ShowPreflight;", source)
-        self.assertIn("GuiAllowed() and (CurrentClientType() = ClientType::Web) and (UserId() <> '')", source)
-        self.assertRegex(source, r"if not this.ShowPreflight then\s+exit;\s+CheckTypes.Add")
+        self.assertNotIn("this.ShowPreflight", source)
+        self.assertIn("ShowPreflight := GuiAllowed() and (CurrentClientType() = ClientType::Web) and (UserId() <> '')", source)
+        self.assertRegex(source, r"if not ShowPreflight then\s+exit;\s+CheckTypes.Add")
         self.assertNotIn("Permissions =", source)
         self.assertNotIn("System.Agents", source)
         self.assertNotIn("Agent Session", source)
@@ -64,11 +65,11 @@ class ExamplePreflight(unittest.TestCase):
         source = ACTION.read_text()
         runner = (DIAGNOSTICS / "DiagnosticsRunner.Codeunit.al").read_text()
         self.assertIn('Finding.Add(CheckTypes.Get(1), Enum::"BJF Diagnostic Severity"::Info, this.AllPassedMsg)', runner)
-        self.assertRegex(source, r"if not Finding.FindSet\(\) then begin\s+Message\(this.NotRunMsg\);\s+exit;")
+        self.assertRegex(source, r"if not Finding.FindSet\(\) then begin\s+Message\(NotRunMsg\);\s+exit;")
         self.assertRegex(source, r"if Finding.Severity <> Finding.Severity::Info then\s+"
-                                 r"Results.AppendLine\(StrSubstNo\(this.FindingMsg, Format\(Finding.Severity\), Finding.Message\)\)")
-        self.assertRegex(source, r"if Results.Length\(\) = 0 then\s+Message\(this.PassedMsg\)\s+else\s+"
-                                 r"Message\(this.ResultsMsg, Results.ToText\(\)\)")
+                                 r"Results.AppendLine\(StrSubstNo\(FindingMsg, Format\(Finding.Severity\), Finding.Message\)\)")
+        self.assertRegex(source, r"if Results.Length\(\) = 0 then\s+Message\(PassedMsg\)\s+else\s+"
+                                 r"Message\(ResultsMsg, Results.ToText\(\)\)")
 
     def test_doctor_checks_translations(self):
         source = ACTION.read_text()
