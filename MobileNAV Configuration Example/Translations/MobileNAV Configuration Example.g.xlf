@@ -488,35 +488,35 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Example Preflight - NamedType ServiceAccessMsg</note>
         </trans-unit>
-        <trans-unit id="PageExtension 1627527187 - Action 109588042 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 799089619">
-          <source>Check the MobileNAV Example in this company without starting a setup guide or applying configuration.</source>
+        <trans-unit id="PageExtension 1368957096 - Action 109588042 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 2175580987">
+          <source>Run only the MobileNAV Example check for this company. No check selection or configuration change is required.</source>
           <note from="Developer" annotates="general" priority="2"></note>
-          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Assisted Setup - Action RunExamplePreflight - Property ToolTip</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Doctor Checks - Action RunExamplePreflight - Property ToolTip</note>
         </trans-unit>
-        <trans-unit id="PageExtension 1627527187 - Action 109588042 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 799089619">
+        <trans-unit id="PageExtension 1368957096 - Action 109588042 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 2175580987">
           <source>Run Example preflight</source>
           <note from="Developer" annotates="general" priority="2"></note>
-          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Assisted Setup - Action RunExamplePreflight - Property Caption</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Doctor Checks - Action RunExamplePreflight - Property Caption</note>
         </trans-unit>
-        <trans-unit id="PageExtension 1627527187 - NamedType 1535959967" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 799089619">
+        <trans-unit id="PageExtension 1368957096 - NamedType 1535959967" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 2175580987">
           <source>No Example preflight result was recorded. Check your permissions and run the check again.</source>
           <note from="Developer" annotates="general" priority="2"></note>
-          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Assisted Setup - NamedType NotRunMsg</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Doctor Checks - NamedType NotRunMsg</note>
         </trans-unit>
-        <trans-unit id="PageExtension 1627527187 - NamedType 2111862515" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 799089619">
+        <trans-unit id="PageExtension 1368957096 - NamedType 2111862515" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 2175580987">
           <source>Example preflight completed with no blockers or warnings.</source>
           <note from="Developer" annotates="general" priority="2"></note>
-          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Assisted Setup - NamedType PassedMsg</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Doctor Checks - NamedType PassedMsg</note>
         </trans-unit>
-        <trans-unit id="PageExtension 1627527187 - NamedType 1442386437" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 799089619">
+        <trans-unit id="PageExtension 1368957096 - NamedType 1442386437" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 2175580987">
           <source>Example preflight\%1</source>
           <note from="Developer" annotates="general" priority="2">%1 = findings for the current user</note>
-          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Assisted Setup - NamedType ResultsMsg</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Doctor Checks - NamedType ResultsMsg</note>
         </trans-unit>
-        <trans-unit id="PageExtension 1627527187 - NamedType 3594528288" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 799089619">
+        <trans-unit id="PageExtension 1368957096 - NamedType 3594528288" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 2175580987">
           <source>[%1] %2</source>
           <note from="Developer" annotates="general" priority="2">%1 = severity, %2 = finding</note>
-          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Assisted Setup - NamedType FindingMsg</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Example Doctor Checks - NamedType FindingMsg</note>
         </trans-unit>
       </group>
     </body>

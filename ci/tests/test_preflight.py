@@ -19,14 +19,33 @@ def manifest(app):
 
 
 class ExamplePreflight(unittest.TestCase):
-    def test_assisted_setup_action_visibility(self):
+    def test_doctor_checks_action_visibility(self):
         source = ACTION.read_text()
-        self.assertIn('pageextension 50102 "Example Assisted Setup" extends "Assisted Setup"', source)
+        self.assertIn('pageextension 50102 "Example Doctor Checks" extends "BJF MN Doctor Checks"', source)
         self.assertIn('AccessByPermission = codeunit "Example Preflight" = X;', source)
         self.assertIn("Visible = ShowPreflight;", source)
-        self.assertIn("GuiAllowed() and (UserId() <> '') and not AgentSession.IsAgentSession(AgentProvider)", source)
+        self.assertIn("GuiAllowed() and (CurrentClientType() = ClientType::Web) and (UserId() <> '')", source)
         self.assertRegex(source, r"if not this.ShowPreflight then\s+exit;\s+CheckTypes.Add")
         self.assertNotIn("Permissions =", source)
+        self.assertNotIn("System.Agents", source)
+        self.assertNotIn("Agent Session", source)
+        self.assertIn("Scope = Page;", source)
+
+    def test_direct_checks_page_needs_no_setup_or_selected_row(self):
+        host = (DIAGNOSTICS / "MNDoctorChecks.Page.al").read_text()
+        self.assertIn('page 77815 "BJF MN Doctor Checks"', host)
+        self.assertIn('SourceTable = "BJF Doctor Check";', host)
+        self.assertNotIn("trigger On", host)
+        self.assertNotIn("part(", host)
+        self.assertNotIn("Rec.", ACTION.read_text())
+        role = (FRAMEWORK / "permissions/MNConfiguration.PermissionSet.al").read_text()
+        for grant in ('page "BJF MN Doctor Checks" = X', 'table "BJF Doctor Check" = X',
+                      'tabledata "BJF Doctor Check" = R', 'tabledata "BJF Diagnostic Finding" = RIMD'):
+            self.assertIn(grant, role)
+        guide = (EXAMPLE / "README.md").read_text()
+        self.assertIn("page=77815", guide)
+        self.assertLess(guide.index("Run Example preflight"), guide.index("Run all diagnostics"))
+        self.assertIn("before Example preflight runs", guide)
 
     def test_targeted_run_is_scoped_to_current_user_and_example(self):
         source = ACTION.read_text()
@@ -51,7 +70,7 @@ class ExamplePreflight(unittest.TestCase):
         self.assertRegex(source, r"if Results.Length\(\) = 0 then\s+Message\(this.PassedMsg\)\s+else\s+"
                                  r"Message\(this.ResultsMsg, Results.ToText\(\)\)")
 
-    def test_assisted_setup_translations(self):
+    def test_doctor_checks_translations(self):
         source = ACTION.read_text()
         texts = dict(re.findall(r"(Caption|ToolTip|\w+Msg)(?: =|: Label) '([^']+)'", source))
         self.assertEqual(set(texts), {"Caption", "ToolTip", "NotRunMsg", "PassedMsg", "ResultsMsg", "FindingMsg"})
@@ -59,9 +78,10 @@ class ExamplePreflight(unittest.TestCase):
             path = EXAMPLE / f"Translations/MobileNAV Configuration Example.{lang}.xlf"
             units = {u.findtext('{*}note[@from="Xliff Generator"]').split()[-1]: u
                      for u in ET.parse(path).iterfind(".//{*}trans-unit")
-                     if u.attrib["id"].startswith("PageExtension 1627527187 - ")}
+                     if u.attrib["id"].startswith("PageExtension 1368957096 - ")}
             self.assertEqual(set(units), set(texts))
             for name, unit in units.items():
+                self.assertEqual(unit.attrib["al-object-target"], "Page 2175580987")
                 self.assertEqual(unit.findtext("{*}source"), texts[name])
                 if lang == "de-DE":
                     target = unit.findtext("{*}target")

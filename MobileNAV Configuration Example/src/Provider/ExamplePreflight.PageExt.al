@@ -1,11 +1,9 @@
 namespace BradFullwood.MobileNAV.Example;
 
 using BradFullwood.MobileNAV.Configuration;
-using System.Agents;
-using System.Environment.Configuration;
 
 /// <summary>Run the Example check without opening Doctor, which runs other service checks first.</summary>
-pageextension 50102 "Example Assisted Setup" extends "Assisted Setup"
+pageextension 50102 "Example Doctor Checks" extends "BJF MN Doctor Checks"
 {
     actions
     {
@@ -18,7 +16,7 @@ pageextension 50102 "Example Assisted Setup" extends "Assisted Setup"
                 Caption = 'Run Example preflight';
                 Image = TestReport;
                 Scope = Page;
-                ToolTip = 'Check the MobileNAV Example in this company without starting a setup guide or applying configuration.';
+                ToolTip = 'Run only the MobileNAV Example check for this company. No check selection or configuration change is required.';
                 Visible = ShowPreflight;
 
                 trigger OnAction()
@@ -37,11 +35,8 @@ pageextension 50102 "Example Assisted Setup" extends "Assisted Setup"
     }
 
     trigger OnOpenPage()
-    var
-        AgentSession: Codeunit "Agent Session";
-        AgentProvider: Enum "Agent Metadata Provider";
     begin
-        this.ShowPreflight := GuiAllowed() and (UserId() <> '') and not AgentSession.IsAgentSession(AgentProvider);
+        this.ShowPreflight := GuiAllowed() and (CurrentClientType() = ClientType::Web) and (UserId() <> '');
     end;
 
     local procedure ShowResults()
