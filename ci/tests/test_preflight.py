@@ -99,21 +99,29 @@ class ExamplePreflight(unittest.TestCase):
         source = ACTION.read_text()
         texts = dict(re.findall(r"(Caption|ToolTip|\w+Msg)(?: =|: Label) '([^']+)'", source))
         self.assertEqual(set(texts), {"Caption", "ToolTip", "NotRunMsg", "PassedMsg", "ResultsMsg", "FindingMsg"})
+        targets: dict[str, str] = {}
         for lang in ("g", "de-DE"):
             path = EXAMPLE / f"Translations/MobileNAV Configuration Example.{lang}.xlf"
-            units = {u.findtext('{*}note[@from="Xliff Generator"]').split()[-1]: u
-                     for u in ET.parse(path).iterfind(".//{*}trans-unit")
-                     if u.attrib["id"].startswith("PageExtension 1368957096 - ")}
+            units: dict[str, ET.Element] = {}
+            for unit in ET.parse(path).iterfind(".//{*}trans-unit"):
+                if not unit.attrib["id"].startswith("PageExtension 1368957096 - "):
+                    continue
+                note = unit.findtext('{*}note[@from="Xliff Generator"]')
+                if note is None or not note.strip():
+                    self.fail(f"{path.name}: missing Xliff Generator note for {unit.attrib['id']}")
+                units[note.split()[-1]] = unit
             self.assertEqual(set(units), set(texts))
             for name, unit in units.items():
                 self.assertEqual(unit.attrib["al-object-target"], "Page 2175580987")
                 self.assertEqual(unit.findtext("{*}source"), texts[name])
                 if lang == "de-DE":
                     target = unit.findtext("{*}target")
-                    self.assertTrue(target)
+                    if target is None or not target.strip():
+                        self.fail(f"{path.name}: missing target for {name}")
                     self.assertCountEqual(re.findall(r"%\d+", texts[name]), re.findall(r"%\d+", target))
-        self.assertIn("kein Ergebnis", units["NotRunMsg"].findtext("{*}target"))
-        self.assertIn("ohne blockierende Fehler", units["PassedMsg"].findtext("{*}target"))
+                    targets[name] = target
+        self.assertIn("kein Ergebnis", targets["NotRunMsg"])
+        self.assertIn("ohne blockierende Fehler", targets["PassedMsg"])
 
     def test_dependency_floors(self):
         source = (PROVIDER / "ExamplePreflight.Codeunit.al").read_text()
