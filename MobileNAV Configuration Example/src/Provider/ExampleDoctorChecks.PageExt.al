@@ -21,11 +21,17 @@ pageextension 50102 "Example Doctor Checks" extends "BJF MN Doctor Checks"
 
                 trigger OnAction()
                 var
+                    Finding: Record "BJF Diagnostic Finding";
                     Runner: Codeunit "BJF Diagnostics Runner";
                     CheckTypes: List of [Enum "BJF Diagnostic Check Type"];
                 begin
                     if not ShowPreflight then
                         exit;
+                    // Check the caller's access before the runner replaces findings or the check reads them indirectly.
+                    if not Finding.ReadPermission() then begin
+                        Message(NotRunMsg);
+                        exit;
+                    end;
                     CheckTypes.Add(Enum::"BJF Diagnostic Check Type"::"Example Preflight");
                     Runner.Run(CheckTypes);
                     this.ShowResults();
@@ -41,21 +47,13 @@ pageextension 50102 "Example Doctor Checks" extends "BJF MN Doctor Checks"
 
     local procedure ShowResults()
     var
-        Finding: Record "BJF Diagnostic Finding";
+        Preflight: Codeunit "Example Preflight";
         Results: TextBuilder;
     begin
-        Finding.SetRange("User ID", UserId());
-        Finding.SetRange("Check Type", Enum::"BJF Diagnostic Check Type"::"Example Preflight");
-        Finding.SetLoadFields(Finding.Severity, Finding.Message);
-        // The runner writes an Info row on success. No rows cannot confirm a completed check.
-        if not Finding.FindSet() then begin
+        if not Preflight.CollectResults(FindingMsg, Results) then begin
             Message(NotRunMsg);
             exit;
         end;
-        repeat
-            if Finding.Severity <> Finding.Severity::Info then
-                Results.AppendLine(StrSubstNo(FindingMsg, Format(Finding.Severity), Finding.Message));
-        until Finding.Next() = 0;
         if Results.Length() = 0 then
             Message(PassedMsg)
         else

@@ -5,7 +5,8 @@ using BradFullwood.MobileNAV.Configuration;
 /// <summary>The catalog version check does not cover the Example's dependencies or a partially configured company.</summary>
 codeunit 50107 "Example Preflight" implements "BJF Diagnostic Check"
 {
-    Permissions = tabledata "MobileNAV Master Data" = r;
+    Permissions = tabledata "BJF Diagnostic Finding" = r,
+                  tabledata "MobileNAV Master Data" = r;
 
     /// <summary>Checks installed dependencies, the Example declaration and current company setup.</summary>
     /// <param name="Finding">Receives each problem without applying fixes.</param>
@@ -39,6 +40,26 @@ codeunit 50107 "Example Preflight" implements "BJF Diagnostic Check"
         Problem := this.CompanyProblem(HasServices, HasGeneral, MasterData, Severity);
         if Problem <> '' then
             Finding.Add(Finding."Check Type"::"Example Preflight", Severity, StrSubstNo(this.CompanyMsg, CompanyName(), Problem));
+    end;
+
+    /// <summary>The runner does not return findings. Read only the current user's Example results in this company.</summary>
+    /// <param name="FindingFormat">Localised format for a severity and message.</param>
+    /// <param name="Results">Receives the warnings and blockers.</param>
+    /// <returns>True when the runner recorded a result, including an Info row for a pass.</returns>
+    internal procedure CollectResults(FindingFormat: Text; var Results: TextBuilder): Boolean
+    var
+        Finding: Record "BJF Diagnostic Finding";
+    begin
+        Finding.SetRange("User ID", UserId());
+        Finding.SetRange("Check Type", Enum::"BJF Diagnostic Check Type"::"Example Preflight");
+        Finding.SetLoadFields(Finding.Severity, Finding.Message);
+        if not Finding.FindSet() then
+            exit(false);
+        repeat
+            if Finding.Severity <> Finding.Severity::Info then
+                Results.AppendLine(StrSubstNo(FindingFormat, Format(Finding.Severity), Finding.Message));
+        until Finding.Next() = 0;
+        exit(true);
     end;
 
     // Only the delegated lookup runs with the service lookup codeunit's indirect permission.

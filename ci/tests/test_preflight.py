@@ -18,6 +18,11 @@ def manifest(app):
     return json.loads((app / "app.json").read_text())
 
 
+def result_reader():
+    source = (PROVIDER / "ExamplePreflight.Codeunit.al").read_text()
+    return source.partition("internal procedure CollectResults(")[2].partition("\n    end;")[0]
+
+
 class ExamplePreflight(unittest.TestCase):
     def test_doctor_checks_action_visibility(self):
         source = ACTION.read_text()
@@ -26,7 +31,9 @@ class ExamplePreflight(unittest.TestCase):
         self.assertIn("Visible = ShowPreflight;", source)
         self.assertNotIn("this.ShowPreflight", source)
         self.assertIn("ShowPreflight := GuiAllowed() and (CurrentClientType() = ClientType::Web) and (UserId() <> '')", source)
-        self.assertRegex(source, r"if not ShowPreflight then\s+exit;\s+CheckTypes.Add")
+        self.assertRegex(re.sub(r"//[^\n]*", "", source),
+                         r"if not ShowPreflight then\s+exit;\s+if not Finding\.ReadPermission\(\) then begin\s+"
+                         r"Message\(NotRunMsg\);\s+exit;\s+end;\s+CheckTypes\.Add")
         self.assertNotIn("Permissions =", source)
         self.assertNotIn("System.Agents", source)
         self.assertNotIn("Agent Session", source)
@@ -50,25 +57,41 @@ class ExamplePreflight(unittest.TestCase):
 
     def test_targeted_run_is_scoped_to_current_user_and_example(self):
         source = ACTION.read_text()
+        reader = result_reader()
         check = 'Enum::"BJF Diagnostic Check Type"::"Example Preflight"'
         self.assertEqual(source.count("CheckTypes.Add("), 1)
         self.assertIn(f"CheckTypes.Add({check});", source)
         self.assertIn('Runner: Codeunit "BJF Diagnostics Runner";', source)
         self.assertRegex(source, r"Runner.Run\(CheckTypes\);\s+this.ShowResults\(\);")
-        self.assertIn("Finding.SetLoadFields(Finding.Severity, Finding.Message);", source.split("Finding.FindSet()")[0])
-        self.assertEqual(re.findall(r"Finding\.SetRange\((.+)\);", source.split("Finding.FindSet()")[0]),
+        before_read = reader.partition("Finding.FindSet()")[0]
+        self.assertIn("Finding.SetLoadFields(Finding.Severity, Finding.Message);", before_read)
+        self.assertEqual(re.findall(r"Finding\.SetRange\((.+)\);", before_read),
                          ['"User ID", UserId()', f'"Check Type", {check}'])
         for forbidden in ("RunAll", "ConfigCheckTypes", "Finding.Reset", "ChangeCompany",
                           "MobileNAV Service Setup", "MobileNAV Master Data", "ApplyFix", "GetLastError"):
-            self.assertNotIn(forbidden, source)
+            self.assertNotIn(forbidden, source + reader)
+
+    def test_finding_read_is_internal_and_read_only(self):
+        action = ACTION.read_text()
+        check = (PROVIDER / "ExamplePreflight.Codeunit.al").read_text()
+        self.assertIn('Preflight: Codeunit "Example Preflight";', action)
+        self.assertEqual(re.findall(r"Finding\.(\w+)\(", action), ["ReadPermission"])
+        self.assertNotIn("InherentPermissions", action + check)
+        self.assertEqual(re.findall(r'tabledata "([^"]+)" = (\w+)', check),
+                         [("BJF Diagnostic Finding", "r"), ("MobileNAV Master Data", "r")])
+        self.assertEqual(re.findall(r"Finding\.(\w+)\(", result_reader()),
+                         ["SetRange", "SetRange", "SetLoadFields", "FindSet", "Next"])
 
     def test_preflight_results_distinguish_unconfirmed_pass_and_blocker(self):
         source = ACTION.read_text()
         runner = (DIAGNOSTICS / "DiagnosticsRunner.Codeunit.al").read_text()
         self.assertIn('Finding.Add(CheckTypes.Get(1), Enum::"BJF Diagnostic Severity"::Info, this.AllPassedMsg)', runner)
-        self.assertRegex(source, r"if not Finding.FindSet\(\) then begin\s+Message\(NotRunMsg\);\s+exit;")
-        self.assertRegex(source, r"if Finding.Severity <> Finding.Severity::Info then\s+"
-                                 r"Results.AppendLine\(StrSubstNo\(FindingMsg, Format\(Finding.Severity\), Finding.Message\)\)")
+        self.assertRegex(result_reader(), r"if not Finding\.FindSet\(\) then\s+exit\(false\);\s+repeat\s+"
+                         r"if Finding\.Severity <> Finding\.Severity::Info then\s+"
+                         r"Results\.AppendLine\(StrSubstNo\(FindingFormat, Format\(Finding\.Severity\), Finding\.Message\)\);"
+                         r"\s+until Finding\.Next\(\) = 0;\s+exit\(true\);")
+        self.assertRegex(source, r"if not Preflight\.CollectResults\(FindingMsg, Results\) then begin\s+"
+                         r"Message\(NotRunMsg\);\s+exit;\s+end;\s+if Results\.Length\(\) = 0 then")
         self.assertRegex(source, r"if Results.Length\(\) = 0 then\s+Message\(PassedMsg\)\s+else\s+"
                                  r"Message\(ResultsMsg, Results.ToText\(\)\)")
 
