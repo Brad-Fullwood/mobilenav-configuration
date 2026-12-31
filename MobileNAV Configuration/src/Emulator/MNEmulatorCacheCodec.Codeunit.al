@@ -716,39 +716,34 @@ codeunit 77821 "BJF MN Emulator Cache Codec"
                     exit(Format(GuidValue));
                 end;
             FieldType::Date, FieldType::Time, FieldType::DateTime:
-                exit(this.OffsetText(Item));
+                exit(this.TemporalText(Item));
         end;
         Error(this.UnsupportedFieldErr, Item.Name(), Format(Item.Type()));
     end;
 
-    /// <summary>Formats a date, time or date-time as an offset from zero, so that a blank value comes back blank.</summary>
+    /// <summary>Formats a date, time or date-time in XML format. Date arithmetic is not used, because Business Central refuses it on a blank date.</summary>
     /// <param name="Item">The field.</param>
-    /// <returns>The offset as text: days for a date, milliseconds for a time or a date-time.</returns>
-    local procedure OffsetText(var Item: FieldRef): Text
+    /// <returns>The value as text, or an empty string for a blank value.</returns>
+    local procedure TemporalText(var Item: FieldRef): Text
     var
         DateValue: Date;
-        TimeValue: Time;
         DateTimeValue: DateTime;
-        DayCount: Integer;
-        Offset: Decimal;
+        TimeValue: Time;
     begin
         case Item.Type() of
             FieldType::Date:
                 begin
                     DateValue := Item.Value();
-                    DayCount := DateValue - 0D;
-                    exit(Format(DayCount, 0, 9));
+                    exit(Format(DateValue, 0, 9));
                 end;
             FieldType::Time:
                 begin
                     TimeValue := Item.Value();
-                    Offset := TimeValue - 000000T;
-                    exit(Format(Offset, 0, 9));
+                    exit(Format(TimeValue, 0, 9));
                 end;
         end;
         DateTimeValue := Item.Value();
-        Offset := DateTimeValue - 0DT;
-        exit(Format(Offset, 0, 9));
+        exit(Format(DateTimeValue, 0, 9));
     end;
 
     /// <summary>Writes one stored value into a field. It is the reverse of ValueText.</summary>
@@ -819,40 +814,32 @@ codeunit 77821 "BJF MN Emulator Cache Codec"
         exit(true);
     end;
 
-    /// <summary>Writes one stored offset into a date, time or date-time field. It is the reverse of OffsetText.</summary>
+    /// <summary>Writes one stored text into a date, time or date-time field. It is the reverse of TemporalText.</summary>
     /// <param name="Item">The field.</param>
-    /// <param name="StoredText">The text from OffsetText.</param>
-    /// <returns>False when the text is not an offset of the field type.</returns>
+    /// <param name="StoredText">The text from TemporalText. An empty text gives a blank value.</param>
+    /// <returns>False when the text is not a value of the field type.</returns>
     local procedure AssignTemporal(var Item: FieldRef; StoredText: Text): Boolean
     var
         DateValue: Date;
         DateTimeValue: DateTime;
-        DayCount: Integer;
-        DecimalValue: Decimal;
-        Offset: Duration;
         TimeValue: Time;
     begin
         case Item.Type() of
             FieldType::Date:
                 begin
-                    if not Evaluate(DayCount, StoredText, 9) then
+                    if not Evaluate(DateValue, StoredText, 9) then
                         exit(false);
-                    DateValue := 0D + DayCount;
                     Item.Value(DateValue);
                 end;
             FieldType::Time:
                 begin
-                    if not Evaluate(DecimalValue, StoredText, 9) then
+                    if not Evaluate(TimeValue, StoredText, 9) then
                         exit(false);
-                    Offset := DecimalValue;
-                    TimeValue := 000000T + Offset;
                     Item.Value(TimeValue);
                 end;
             else begin
-                if not Evaluate(DecimalValue, StoredText, 9) then
+                if not Evaluate(DateTimeValue, StoredText, 9) then
                     exit(false);
-                Offset := DecimalValue;
-                DateTimeValue := 0DT + Offset;
                 Item.Value(DateTimeValue);
             end;
         end;
@@ -861,7 +848,7 @@ codeunit 77821 "BJF MN Emulator Cache Codec"
 
     var
         MobileNAVAppIdTok: Label 'fd09b53c-ff32-4d9c-91ce-6a82a87b8c9c', Locked = true;
-        FormatVersionTok: Label 'v1', Locked = true;
+        FormatVersionTok: Label 'v2', Locked = true;
         BlobCountErr: Label 'The emulator cache found %1 blob fields in a row, and it handles %2.', Comment = '%1 = the blob fields found, %2 = the blob fields handled';
         UnsupportedFieldErr: Label 'The emulator cache cannot store the field %1 of type %2.', Comment = '%1 = the field name, %2 = the field type';
 }
