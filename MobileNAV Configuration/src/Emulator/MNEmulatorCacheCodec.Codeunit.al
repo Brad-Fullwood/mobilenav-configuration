@@ -1,6 +1,7 @@
 namespace BradFullwood.MobileNAV.Configuration;
 
 using System.Text;
+using System.Utilities;
 
 /// <summary>
 /// Reads and writes the stored builds of "BJF MN Emulator Config". It computes the fingerprint that
@@ -301,14 +302,18 @@ codeunit 77821 "BJF MN Emulator Cache Codec"
     procedure SettingsToJson(var Source: Record "MobileNAV Settings Buffer" temporary): JsonArray
     var
         RecRef: RecordRef;
+        BlobNos: List of [Integer];
+        BlobNo: Integer;
         Row: JsonArray;
         Rows: JsonArray;
     begin
+        BlobNos := this.SettingsBlobNos(Source);
         if Source.FindSet() then
             repeat
                 RecRef.GetTable(Source);
-                Row := this.RowValues(RecRef, 5);
-                this.AddSettingsBlobs(Source, Row);
+                Row := this.RowValues(RecRef, BlobNos.Count());
+                foreach BlobNo in BlobNos do
+                    Row.Add(this.EncodeBlob(RecRef, BlobNo));
                 Rows.Add(Row);
             until Source.Next() = 0;
         exit(Rows);
@@ -401,20 +406,22 @@ codeunit 77821 "BJF MN Emulator Cache Codec"
     procedure SettingsFromJson(Rows: JsonArray; var Target: Record "MobileNAV Settings Buffer" temporary): Boolean
     var
         RecRef: RecordRef;
+        BlobNos: List of [Integer];
         Token: JsonToken;
     begin
         Target.Reset();
         Target.DeleteAll(false);
+        BlobNos := this.SettingsBlobNos(Target);
         foreach Token in Rows do begin
             if not Token.IsArray() then
                 exit(false);
             Target.Init();
             RecRef.GetTable(Target);
-            if not this.FillRow(Token.AsArray(), RecRef, 5) then
+            if not this.FillRow(Token.AsArray(), RecRef, BlobNos.Count()) then
+                exit(false);
+            if not this.ReadSettingsBlobs(Token.AsArray(), RecRef, BlobNos) then
                 exit(false);
             RecRef.SetTable(Target);
-            if not this.ReadSettingsBlobs(Token.AsArray(), Target) then
-                exit(false);
             Target.Insert(false);
         end;
         exit(true);
@@ -564,10 +571,11 @@ codeunit 77821 "BJF MN Emulator Cache Codec"
     begin
         for Index := 1 to RecRef.FieldCount() do begin
             Item := RecRef.FieldIndex(Index);
-            if this.IsStored(Item) and (Item.Type() = FieldType::Blob) then
-                BlobCount += 1;
-            if this.IsStored(Item) and (Item.Type() <> FieldType::Blob) then
-                Values.Add(this.ValueText(Item));
+            if this.IsStored(Item) then
+                if Item.Type() = FieldType::Blob then
+                    BlobCount += 1
+                else
+                    Values.Add(this.ValueText(Item));
         end;
         if BlobCount <> BlobsHandled then
             Error(this.BlobCountErr, BlobCount, BlobsHandled);
@@ -577,94 +585,104 @@ codeunit 77821 "BJF MN Emulator Cache Codec"
     /// <summary>Writes the stored values of one row into a row that was initialised from its table. The values come in field order, then the extra values.</summary>
     /// <param name="Values">The JSON strings from RowValues, followed by the extra values.</param>
     /// <param name="RecRef">The row, opened on its table.</param>
-    /// <param name="ExtraValues">The number of values at the end that are not field values, such as blob text.</param>
+    /// <param name="BlobsHandled">The number of trailing blob values the caller restores.</param>
     /// <returns>False when a value cannot be read or the count does not match.</returns>
-    local procedure FillRow(Values: JsonArray; var RecRef: RecordRef; ExtraValues: Integer): Boolean
+    local procedure FillRow(Values: JsonArray; var RecRef: RecordRef; BlobsHandled: Integer): Boolean
     var
         Item: FieldRef;
         Token: JsonToken;
+        BlobCount: Integer;
         Index: Integer;
         Position: Integer;
     begin
         Position := 0;
         for Index := 1 to RecRef.FieldCount() do begin
             Item := RecRef.FieldIndex(Index);
-            if this.IsStored(Item) and (Item.Type() <> FieldType::Blob) then begin
-                if not Values.Get(Position, Token) then
-                    exit(false);
-                if not this.AssignValue(Item, Token.AsValue().AsText()) then
-                    exit(false);
-                Position += 1;
-            end;
+            if this.IsStored(Item) then
+                if Item.Type() = FieldType::Blob then
+                    BlobCount += 1
+                else begin
+                    if not Values.Get(Position, Token) then
+                        exit(false);
+                    if not this.AssignValue(Item, Token.AsValue().AsText()) then
+                        exit(false);
+                    Position += 1;
+                end;
         end;
-        exit(Position + ExtraValues = Values.Count());
+        exit((BlobCount = BlobsHandled) and (Position + BlobsHandled = Values.Count()));
     end;
 
-    /// <summary>Adds the five blob fields of a settings row as base64 text, after the field values.</summary>
-    /// <param name="Source">The settings row.</param>
-    /// <param name="Row">Receives the base64 texts.</param>
-    local procedure AddSettingsBlobs(var Source: Record "MobileNAV Settings Buffer" temporary; var Row: JsonArray)
+    /// <summary>MobileNAV 12.0.0.42 has no Option Strings BLOB. Keep the v1 order where it exists and reject unhandled blobs on both paths.</summary>
+    /// <param name="Settings">The installed settings buffer, whose fields determine the cache layout.</param>
+    /// <returns>The known blob field numbers in cache order.</returns>
+    local procedure SettingsBlobNos(var Settings: Record "MobileNAV Settings Buffer" temporary) BlobNos: List of [Integer]
+    var
+        SettingsRef: RecordRef;
+        Item: FieldRef;
+        BlobNo: Integer;
+        OptionStringsNo: Integer;
+    begin
+        SettingsRef.GetTable(Settings);
+        BlobNos.Add(Settings.FieldNo(Template));
+        BlobNos.Add(Settings.FieldNo("List Cell Formats"));
+        OptionStringsNo := 300;
+        if SettingsRef.FieldExist(OptionStringsNo) then
+            BlobNos.Add(OptionStringsNo);
+        BlobNos.Add(Settings.FieldNo(OptionValuesBLOB));
+        BlobNos.Add(Settings.FieldNo(OptionCaptionsBLOB));
+        foreach BlobNo in BlobNos do begin
+            Item := SettingsRef.Field(BlobNo);
+            if not this.IsStored(Item) or (Item.Type() <> FieldType::Blob) then
+                Error(this.UnsupportedFieldErr, Item.Name(), Format(Item.Type()));
+        end;
+    end;
+
+    /// <summary>Temp Blob reads the raw bytes by field number. MobileNAV's option text getters cannot preserve arbitrary binary content.</summary>
+    /// <param name="RecRef">The settings row.</param>
+    /// <param name="BlobNo">The blob field to encode.</param>
+    /// <returns>The original bytes as base64, or an empty string for an empty blob.</returns>
+    local procedure EncodeBlob(var RecRef: RecordRef; BlobNo: Integer): Text
     var
         Base64Convert: Codeunit "Base64 Convert";
+        TempBlob: Codeunit "Temp Blob";
         InStr: InStream;
     begin
-        Source.Template.CreateInStream(InStr);
-        Row.Add(Base64Convert.ToBase64(InStr));
-        Source."List Cell Formats".CreateInStream(InStr);
-        Row.Add(Base64Convert.ToBase64(InStr));
-        Source."Option Strings BLOB".CreateInStream(InStr);
-        Row.Add(Base64Convert.ToBase64(InStr));
-        Source.OptionValuesBLOB.CreateInStream(InStr);
-        Row.Add(Base64Convert.ToBase64(InStr));
-        Source.OptionCaptionsBLOB.CreateInStream(InStr);
-        Row.Add(Base64Convert.ToBase64(InStr));
+        TempBlob.FromRecordRef(RecRef, BlobNo);
+        if not TempBlob.HasValue() then
+            exit('');
+        TempBlob.CreateInStream(InStr);
+        exit(Base64Convert.ToBase64(InStr));
     end;
 
-    /// <summary>Writes the five blob fields of a settings row from the base64 texts at the end of its values.</summary>
-    /// <param name="Values">The JSON values of the row.</param>
-    /// <param name="Target">The row, already filled with its field values.</param>
-    /// <returns>False when the row has no blob texts or a text cannot be decoded.</returns>
-    local procedure ReadSettingsBlobs(Values: JsonArray; var Target: Record "MobileNAV Settings Buffer" temporary): Boolean
-    var
-        OutStr: OutStream;
-        Start: Integer;
-    begin
-        if Values.Count() < 5 then
-            exit(false);
-        Start := Values.Count() - 5;
-        Target.Template.CreateOutStream(OutStr);
-        if not this.DecodeBlob(Values, Start, OutStr) then
-            exit(false);
-        Target."List Cell Formats".CreateOutStream(OutStr);
-        if not this.DecodeBlob(Values, Start + 1, OutStr) then
-            exit(false);
-        Target."Option Strings BLOB".CreateOutStream(OutStr);
-        if not this.DecodeBlob(Values, Start + 2, OutStr) then
-            exit(false);
-        Target.OptionValuesBLOB.CreateOutStream(OutStr);
-        if not this.DecodeBlob(Values, Start + 3, OutStr) then
-            exit(false);
-        Target.OptionCaptionsBLOB.CreateOutStream(OutStr);
-        exit(this.DecodeBlob(Values, Start + 4, OutStr));
-    end;
-
-    /// <summary>Decodes one base64 text of a row into a blob. An empty text leaves the blob empty.</summary>
-    /// <param name="Values">The JSON values of the row.</param>
-    /// <param name="Index">The position of the text in Values.</param>
-    /// <param name="OutStr">The blob to write.</param>
-    /// <returns>False when the position does not exist.</returns>
-    local procedure DecodeBlob(Values: JsonArray; Index: Integer; var OutStr: OutStream): Boolean
+    /// <summary>Restores the trailing bytes through Temp Blob so an optional field needs no compile-time reference.</summary>
+    /// <param name="Values">The JSON values checked by FillRow.</param>
+    /// <param name="RecRef">The initialised row with its non-blob fields already filled.</param>
+    /// <param name="BlobNos">The fields in cache order.</param>
+    /// <returns>False when a blob value is missing.</returns>
+    local procedure ReadSettingsBlobs(Values: JsonArray; var RecRef: RecordRef; BlobNos: List of [Integer]): Boolean
     var
         Base64Convert: Codeunit "Base64 Convert";
+        TempBlob: Codeunit "Temp Blob";
         Token: JsonToken;
+        BlobNo: Integer;
+        Position: Integer;
+        OutStr: OutStream;
         Base64Text: Text;
     begin
-        if not Values.Get(Index, Token) then
-            exit(false);
-        Base64Text := Token.AsValue().AsText();
-        if Base64Text = '' then
-            exit(true);
-        Base64Convert.FromBase64(Base64Text, OutStr);
+        Position := Values.Count() - BlobNos.Count();
+        foreach BlobNo in BlobNos do begin
+            if not Values.Get(Position, Token) then
+                exit(false);
+            Base64Text := Token.AsValue().AsText();
+            if Base64Text <> '' then begin
+                Clear(TempBlob);
+                TempBlob.CreateOutStream(OutStr);
+                Base64Convert.FromBase64(Base64Text, OutStr);
+                Clear(OutStr);
+                TempBlob.ToRecordRef(RecRef, BlobNo);
+            end;
+            Position += 1;
+        end;
         exit(true);
     end;
 

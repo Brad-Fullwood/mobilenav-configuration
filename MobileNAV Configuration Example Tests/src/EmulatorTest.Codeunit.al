@@ -1,12 +1,14 @@
 namespace BradFullwood.MobileNAV.Example.Tests;
 
 using BradFullwood.MobileNAV.Configuration;
+using System.Text;
+using System.Utilities;
 
 /// <summary>
 /// Checks the device emulator's JSON protocol: the error answers of Respond, the FieldControl parser
 /// that turns a page answer into commands for the emulator page, and the buffer state report, which
-/// must not add a login log row. The first four tests need no MobileNAV configuration. The buffer
-/// state test needs MobileNAV installed only.
+/// must not add a login log row. The cache tests use temporary settings rows only. These tests
+/// need MobileNAV installed but no configuration.
 /// </summary>
 codeunit 50155 "Emulator Test"
 {
@@ -107,6 +109,107 @@ codeunit 50155 "Emulator Test"
         this.AssertEqualInt(LogCountBefore, MNLoginLog.Count());
     end;
 
+    /// <summary>Checks the v1 cache order with and without field 300, including binary data and a following empty row.</summary>
+    [Test]
+    procedure SettingsCachePreservesBlobBytes()
+    var
+        TempSource: Record "MobileNAV Settings Buffer" temporary;
+        TempTarget: Record "MobileNAV Settings Buffer" temporary;
+        Cache: Codeunit "BJF MN Emulator Cache Codec";
+        Rows: JsonArray;
+        Row: JsonArray;
+        Expected: Text;
+        Actual: Text;
+        BlobCount: Integer;
+        Index: Integer;
+    begin
+        TempSource."Query ID" := 1;
+        if this.SetCacheBlobs(TempSource) then
+            BlobCount := 5
+        else
+            BlobCount := 4;
+        TempSource.Insert(false);
+        TempSource.Init();
+        TempSource."Query ID" := 2;
+        TempSource.Insert(false);
+
+        Rows := Cache.SettingsToJson(TempSource);
+        this.AssertEqualInt(2, Rows.Count());
+        Row := Rows.GetArray(0);
+        this.AssertEqual(this.TemplateTok, Row.GetText(Row.Count() - BlobCount));
+        this.AssertEqual(this.FormatsTok, Row.GetText(Row.Count() - BlobCount + 1));
+        if BlobCount = 5 then
+            this.AssertEqual(this.StringsTok, Row.GetText(Row.Count() - 3));
+        this.AssertEqual(this.ValuesTok, Row.GetText(Row.Count() - 2));
+        this.AssertEqual(this.CaptionsTok, Row.GetText(Row.Count() - 1));
+        Row := Rows.GetArray(1);
+        for Index := Row.Count() - BlobCount to Row.Count() - 1 do
+            this.AssertEqual('', Row.GetText(Index));
+
+        Rows.WriteTo(Expected);
+        if not Cache.SettingsFromJson(Rows, TempTarget) then
+            Error(this.CacheRestoreErr);
+        Rows := Cache.SettingsToJson(TempTarget);
+        Rows.WriteTo(Actual);
+        this.AssertEqual(Expected, Actual);
+    end;
+
+    /// <summary>A row from the other schema must trigger a rebuild instead of shifting or discarding the option blobs.</summary>
+    [Test]
+    procedure SettingsCacheRejectsOtherBlobLayout()
+    var
+        TempSource: Record "MobileNAV Settings Buffer" temporary;
+        TempTarget: Record "MobileNAV Settings Buffer" temporary;
+        Cache: Codeunit "BJF MN Emulator Cache Codec";
+        SourceRef: RecordRef;
+        Rows: JsonArray;
+        Row: JsonArray;
+    begin
+        TempSource."Query ID" := 1;
+        TempSource.Insert(false);
+        Rows := Cache.SettingsToJson(TempSource);
+        Row := Rows.GetArray(0);
+        SourceRef.GetTable(TempSource);
+        if SourceRef.FieldExist(300) then
+            Row.RemoveAt(Row.Count() - 3)
+        else
+            Row.Insert(Row.Count() - 2, this.StringsTok);
+
+        if Cache.SettingsFromJson(Rows, TempTarget) then
+            Error(this.CacheLayoutErr);
+        this.AssertEqualInt(0, TempTarget.Count());
+    end;
+
+    /// <summary>Writes distinct binary fixtures directly. MobileNAV's text setters cannot supply arbitrary bytes.</summary>
+    /// <param name="TempSource">The temporary settings row before insertion.</param>
+    /// <returns>True on builds with the additional Option Strings BLOB.</returns>
+    local procedure SetCacheBlobs(var TempSource: Record "MobileNAV Settings Buffer" temporary): Boolean
+    var
+        Base64Convert: Codeunit "Base64 Convert";
+        TempBlob: Codeunit "Temp Blob";
+        SourceRef: RecordRef;
+        OutStr: OutStream;
+    begin
+        TempSource.Template.CreateOutStream(OutStr);
+        Base64Convert.FromBase64(this.TemplateTok, OutStr);
+        TempSource."List Cell Formats".CreateOutStream(OutStr);
+        Base64Convert.FromBase64(this.FormatsTok, OutStr);
+        TempSource.OptionValuesBLOB.CreateOutStream(OutStr);
+        Base64Convert.FromBase64(this.ValuesTok, OutStr);
+        TempSource.OptionCaptionsBLOB.CreateOutStream(OutStr);
+        Base64Convert.FromBase64(this.CaptionsTok, OutStr);
+        Clear(OutStr);
+        SourceRef.GetTable(TempSource);
+        if not SourceRef.FieldExist(300) then
+            exit(false);
+        TempBlob.CreateOutStream(OutStr);
+        Base64Convert.FromBase64(this.StringsTok, OutStr);
+        Clear(OutStr);
+        TempBlob.ToRecordRef(SourceRef, 300);
+        SourceRef.SetTable(TempSource);
+        exit(true);
+    end;
+
     /// <summary>Reads a JSON object from text. Fails when the text is not a JSON object.</summary>
     /// <param name="ResponseText">The text to read.</param>
     /// <param name="Response">Receives the object.</param>
@@ -193,6 +296,13 @@ codeunit 50155 "Emulator Test"
         TitleCommaArgTok: Label 'Title,x', Locked = true;
         MTCmdTok: Label 'MT', Locked = true;
         ColonArgTok: Label 'a:b', Locked = true;
+        TemplateTok: Label 'AP8B', Locked = true;
+        FormatsTok: Label 'AgAA/w==', Locked = true;
+        StringsTok: Label '/wADgA==', Locked = true;
+        ValuesTok: Label 'BP8=', Locked = true;
+        CaptionsTok: Label 'BYAA', Locked = true;
+        CacheRestoreErr: Label 'The emulator cache rejected settings from the installed MobileNAV build.';
+        CacheLayoutErr: Label 'The emulator cache accepted a row with the wrong number of option blobs.';
         EmptyMessageErr: Label 'The error answer has an empty message.';
         NotAnObjectErr: Label 'The answer is not a JSON object: %1', Comment = '%1 = the text that was read';
         MissingPropertyErr: Label 'The answer has no property %1.', Comment = '%1 = the property name';
