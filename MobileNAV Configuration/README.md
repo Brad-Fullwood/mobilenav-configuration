@@ -620,7 +620,7 @@ Search for **MobileNAV Scanner Login Codes** (page 77836), or choose **Scanner l
 
 The first page has the steps for the scanner itself, such as the wedge and intent settings. The next page has the MobileNAV steps and a test. Each company then has a page with its QR code. The header shows the picture from Company Information.
 
-The code is a MobileNAV device settings file with one login and the barcode settings. The user scans it with **Scan QR** on the MobileNAV Login screen, and the companies already on the device stay. It holds no user name or password. MobileNAV's General Setup must have the O365 App ID in Business Central online.
+The code is a MobileNAV device settings file with one login and the barcode settings. The user scans it with **Scan QR** on the MobileNAV Login screen, and the companies already on the device stay. It holds no user name or password. The connection comes from the company's own MobileNAV General Setup. A company without one, or one in another environment, uses the setup of the company the page is open in. In Business Central online that setup must have the O365 App ID.
 
 The scanners, values and steps are in `Resources/Scanners/Scanners.json`. To add a device, add it there. A step is a text, and a setting is an array of a name and a value, where `{action}`, `{category}` and `{dataId}` take the values from the page.
 
@@ -845,7 +845,11 @@ Left to the administrator, on purpose:
 
 ## Build
 
-The app targets Business Central 26 (`runtime 16.0`) and MobileNAV 11 or later, with object ids 77700 to 77739 and 77760 to 77849. Consumers need `runtime` 12.0 or later for its namespaces.
+The framework, Example and Example Tests target Business Central 26 (`runtime 15.0`). The framework uses object ids 77700 to 77739 and 77760 to 77849. Consumers need `runtime` 12.0 or later for its namespaces.
+
+The manifests and Example preflight check for MobileNAV 11.0.0.0 or later. Check the actual symbols too. The public BC26 builds 11.0.0.52 and 11.0.0.53 lack the tables for [dynamic layouts](#dynamic-layouts), MobileNAV Svc. Setup Main and the `OnServiceItemExtFunc` event required by the framework.
+
+The BC26 build check uses MobileNAV 12.0.0.42. Its settings buffer has four BLOBs. On builds with field 300 (Option Strings BLOB), the emulator also caches that field between List Cell Formats and OptionValuesBLOB. A row with the wrong layout triggers a rebuild.
 
 After a MobileNAV upgrade, regenerate the table functions, the Page Functions catalog and the preview subscribers from the new symbols, then commit them:
 

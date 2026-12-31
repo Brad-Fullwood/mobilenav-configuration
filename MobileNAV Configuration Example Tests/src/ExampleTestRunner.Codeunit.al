@@ -13,6 +13,7 @@ codeunit 50156 "Example Test Runner"
 
     trigger OnRun()
     begin
+        this.RunTest(Codeunit::"Example Preflight Test");
         this.RunTest(Codeunit::"Example Provider Test");
         this.RunTest(Codeunit::"Example Cookbook Test");
         this.RunTest(Codeunit::"New Provider Scaffold Test");

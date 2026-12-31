@@ -67,7 +67,8 @@ table 77782 "BJF MN Provider Buffer"
         field(11; "Last Handover Error"; Text[2048])
         {
             Caption = 'Last Handover Error';
-            AllowInCustomizations = AsReadOnly;
+            // Runtime 15 calls the read-only customisation setting Always. AsReadOnly requires runtime 16.
+            AllowInCustomizations = Always;
             ToolTip = 'Specifies the error MobileNAV raised when the last device handover failed. It is empty when the handover ran.';
         }
     }

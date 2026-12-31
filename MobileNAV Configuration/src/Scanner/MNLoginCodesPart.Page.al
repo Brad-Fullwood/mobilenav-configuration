@@ -28,14 +28,14 @@ page 77839 "BJF MN Login Codes Part"
                 {
                     trigger OnValidate()
                     begin
-                        this.SuggestLoginName();
+                        this.UpdateRow();
                     end;
                 }
                 field(EnvironmentField; Rec.Environment)
                 {
                     trigger OnValidate()
                     begin
-                        this.SuggestLoginName();
+                        this.UpdateRow();
                     end;
                 }
                 field(LoginNameField; Rec."Login Name")
@@ -70,8 +70,9 @@ page 77839 "BJF MN Login Codes Part"
         TempLoginCode.Reset();
     end;
 
-    local procedure SuggestLoginName()
+    local procedure UpdateRow()
     begin
+        Rec.Validate("MobileNAV Set Up", this.LoginCodeMgt.IsSetUp(Rec."Company Name", Rec.Environment));
         if Rec."Company Name" <> '' then
             Rec.Validate("Login Name", this.LoginCodeMgt.DefaultLoginName(Rec."Company Name", Rec.Environment));
     end;

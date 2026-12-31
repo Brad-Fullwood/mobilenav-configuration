@@ -70,16 +70,31 @@ Levels 12 to 15 each add a wizard stage to the stock count, because on a wizard 
 
 Object ids are 50100 to 50149, a normal customer range, so the app looks like the customer app you will write.
 
+## Install and upgrade preflight
+
+Use one checklist per company. The Example can only contribute its Doctor check once installed. Before a first install, compare the packages offline. On upgrade, check the target manifest even if the installed Example passes.
+
+1. [ ] Record the company, starting and target builds. Check the app IDs and minimum versions in [app.json](app.json), including Business Central application 26.0, runtime 15.0, MobileNAV 11.0.0.0 and MobileNAV Configuration 4.6.0.0. Stop on a missing or older dependency. Check the [framework's required symbols](../MobileNAV%20Configuration/README.md#build) too. MobileNAV 11.0.0.52 and 11.0.0.53 meet the manifest minimum but lack required objects.
+2. [ ] In the Business Central web client, open **MobileNAV Doctor Checks** directly. From the company home page, keep the environment and company in the URL and append `&page=77815` (or `?page=77815` if there is no query string). Replace an existing `page` parameter instead of adding a second one. This list does not appear in Tell Me.
+3. [ ] Choose **Run Example preflight** even if the list is empty. No row selection is required. This replaces only your Example findings in the current company. Stop if no result is recorded or a blocker appears. Investigate warnings. A pass covers the Example check only.
+4. [ ] Confirm the company has MobileNAV base services and General master data. A partial import with services but no General row cannot pass preflight. For custom O365 login, have the administrator confirm the tenant ID, redirect URI and app ID URI. Record only the result. A blank app ID alone does not indicate a broken custom setup.
+5. [ ] For the wider handover, open **MobileNAV Doctor** and choose **Run all diagnostics**. Opening Doctor starts framework configuration checks. These or other diagnostics can fail on restricted Service Setup access before Example preflight runs. If that happens, record the incomplete run and ask an authorised administrator to complete it in the same company. Review MobileNAV Version, Config Background Job, Config Services, Config Profiles and Config Apply State. Stop on blockers and investigate warnings.
+6. [ ] Preview the Example and review unsupported declarations or service conflicts before applying. After an authorised interactive apply, rerun all diagnostics. Verify the provider is applied with no pending device handover. Record the result, unresolved findings and handover owner for this company.
+
+If either route reports **Could not verify company setup**, stop. Ask the administrator to check the account running the manual or scheduled check for read access to MobileNAV Service Setup and MobileNAV Master Data. Rerun diagnostics in the same company. A failed lookup does not establish that services are missing. Run the Setup Wizard only after a successful lookup confirms there are no base services.
+
+The check reads installed modules and company setup. It uses the framework’s provider validator to report unsupported declarations as blockers. It cannot predict schema synchronisation or prove a device login. For WMS upgrades, follow the [separate WMS instructions](../MobileNAV%20Configuration%20WMS/README.md#upgrading-from-46).
+
 ## Build it
 
-1. Put these symbol packages in this folder's `.alpackages`: the framework (`Brad Fullwood_MobileNAV Configuration_4.5.1.0.app`, built from `../MobileNAV Configuration`), `MULTISOFT KFT_MobileNAV`, and the Microsoft System, System Application, Business Foundation, Base Application and Application packages. The repository does not include the MobileNAV and Microsoft packages.
+1. Put these symbol packages in this folder's `.alpackages`: the framework (version 4.6.0.0 or later, built from `../MobileNAV Configuration`), `MULTISOFT KFT_MobileNAV`, and the Microsoft System, System Application, Business Foundation, Base Application and Application packages. The repository does not include the MobileNAV and Microsoft packages.
 2. Build from this folder:
 
 ```sh
 python3 ~/Projects/tools/business-central/bc-build-deploy/bcbd.py build
 ```
 
-`bcbd.py` runs the compiler with CodeCop, UICop, PerTenantExtensionCop and the ALCops analyzers, and prints the diagnostics by rule. The app builds with zero diagnostics. The AL extension in VS Code builds it too.
+`bcbd.py` runs the compiler with CodeCop, UICop, PerTenantExtensionCop and the ALCops analyzers, and prints the diagnostics by rule. The AL extension in VS Code builds it too.
 
 ## Apply it
 
@@ -124,7 +139,7 @@ To try the Doctor, change something in MobileNAV's own setup pages (hide a field
         "id": "8943817b-00dd-4a15-b70a-209b96da80e2",
         "name": "MobileNAV Configuration",
         "publisher": "Brad Fullwood",
-        "version": "4.5.1.0"
+        "version": "4.6.0.0"
       }
     ]
     ```
