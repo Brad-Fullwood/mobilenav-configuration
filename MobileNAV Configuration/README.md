@@ -845,7 +845,11 @@ Left to the administrator, on purpose:
 
 ## Build
 
-The app targets Business Central 26 (`runtime 16.0`) and MobileNAV 11 or later, with object ids 77700 to 77739 and 77760 to 77849. Consumers need `runtime` 12.0 or later for its namespaces.
+The framework, Example and Example Tests target Business Central 26 (`runtime 15.0`). The framework uses object ids 77700 to 77739 and 77760 to 77849. Consumers need `runtime` 12.0 or later for its namespaces.
+
+The manifests and Example preflight check for MobileNAV 11.0.0.0 or later. Check the actual symbols too. The public BC26 builds 11.0.0.52 and 11.0.0.53 lack the tables for [dynamic layouts](#dynamic-layouts), MobileNAV Svc. Setup Main and the `OnServiceItemExtFunc` event required by the framework.
+
+The BC26 build check uses MobileNAV 12.0.0.42. Its settings buffer has four BLOBs. On builds with field 300 (Option Strings BLOB), the emulator also caches that field between List Cell Formats and OptionValuesBLOB. A row with the wrong layout triggers a rebuild.
 
 After a MobileNAV upgrade, regenerate the table functions, the Page Functions catalog and the preview subscribers from the new symbols, then commit them:
 

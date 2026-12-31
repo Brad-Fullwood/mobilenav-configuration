@@ -226,7 +226,27 @@ codeunit 50163 "Scanner Login Codes Test"
         this.AssertEqual(this.EmojiNameTok, this.ReadNode(XmlDoc, this.LoginNamePathTok));
     end;
 
-    /// <summary>The longest company and login names, in characters that take the most room, still fit in one code.</summary>
+    /// <summary>Barcode settings too long for a QR code give an error that names the company.</summary>
+    [Test]
+    procedure TooLongCodeNamesTheCompany()
+    var
+        TempLoginCode: Record "BJF MN Login Code" temporary;
+        TempSetup: Record "BJF MN Scanner Code Setup" temporary;
+        LoginCodeMgt: Codeunit "BJF MN Login Code Mgt.";
+    begin
+        // Given an intent action of full length in Japanese
+        this.ChooseSetup(this.DatalogicTok, TempSetup);
+        this.AddCompany(TempLoginCode, CopyStr(CompanyName(), 1, 30), true);
+        TempSetup.Validate("Intent Action", CopyStr(PadStr('', 250, this.WideCharacterTok), 1, 250));
+
+        // When the code is made
+        asserterror LoginCodeMgt.BuildCodeText(TempLoginCode, TempSetup);
+
+        // Then the error names the company and the limit
+        this.AssertTrue(GetLastErrorText().Contains(CompanyName()) and GetLastErrorText().Contains(Format(2953)), GetLastErrorText());
+    end;
+
+    /// <summary>The longest company, environment and login names, in characters that take the most room, still fit in one code.</summary>
     [Test]
     procedure LongestNamesFitInOneCode()
     var
@@ -239,12 +259,12 @@ codeunit 50163 "Scanner Login Codes Test"
         this.ChooseSetup(this.DatalogicTok, TempSetup);
         this.AddCompany(TempLoginCode, CopyStr(PadStr('', 30, this.WideCharacterTok), 1, 30), true);
         TempLoginCode.Validate("Login Name", CopyStr(PadStr('', 50, this.WideCharacterTok), 1, 50));
+        TempLoginCode.Validate(Environment, CopyStr(PadStr('', 50, 'E'), 1, 50));
 
         // When the code is made
         CodeText := LoginCodeMgt.BuildCodeText(TempLoginCode, TempSetup);
 
-        // Then it is within the 2953 bytes a QR code holds at the low level, and it draws
-        this.AssertTrue(StrLen(CodeText) <= 2953, Format(StrLen(CodeText)));
+        // Then it draws, because a code over the limit stops with an error
         this.AssertTrue(LoginCodeMgt.DrawCode(CodeText).HasValue(), this.NoPictureErr);
     end;
 

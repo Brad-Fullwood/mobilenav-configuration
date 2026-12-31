@@ -30,10 +30,23 @@ The **WMS MobileNAV Licence** page (77758) shows the last check, the last succes
 
 ## Upgrading from 4.6
 
-Three fields move from MobileNAV Configuration to this app: Create Package Info. on Posting (Item Tracking Code), Move Posts Only Its Own Lines (Inventory Setup) and Created Session ID (Item Journal Line). They get new field ids here, and their values are not carried over.
+Use these steps for target builds of MobileNAV Configuration that include [the schema compatibility fix in #2](https://github.com/Brad-Fullwood/mobilenav-configuration/issues/2). Version 4.15.11.0 restored the three old field definitions as `ObsoleteState = Removed` for upgrades from 4.3.0.0. Validate each starting and target version pair separately.
 
-Deploy in this order:
+The WMS app uses new field IDs. The two settings below and **Created Session ID** on Item Journal Line do not transfer automatically. Only the two settings need manual restoration.
 
-1. MobileNAV Configuration, with `bcbd.py upload --schema ForceSync`.
-2. This app.
-3. Switch the two options on again on the Item Tracking Codes and Inventory Setup that used them.
+1. Before upgrading, record both settings **in each company**. On each **Item Tracking Code Card**, record the code and whether **Create Package Info. on Posting** is on or off. In **Inventory Setup**, record whether **Move Posts Only Its Own Lines** is on or off.
+2. Rehearse the upgrade in a representative disposable sandbox with the same starting versions and settings. Upgrade **MobileNAV Configuration** first using normal schema synchronisation. If synchronisation fails, **stop** and investigate the schema difference. Do not retry with `ForceSync` or proceed to WMS.
+3. After normal synchronisation succeeds, install or upgrade **MobileNAV Configuration WMS**.
+4. In each company, turn **Create Package Info. on Posting** back on only for the recorded codes that had it on. Turn **Move Posts Only Its Own Lines** back on only where it was on. Leave all recorded off values off.
+5. Compare both settings with the record for every company and code. Run **MobileNAV Doctor** → **Run all diagnostics** in each company. Resolve any discrepancies before repeating the upgrade elsewhere.
+
+### Offline restoration example
+
+Start with both WMS settings off everywhere. Use this fictional pre-upgrade record as the expected result after step 4.
+
+| Company | Create Package Info. on Posting (LOT-A) | Create Package Info. on Posting (LOT-B) | Move Posts Only Its Own Lines |
+|---|---|---|---|
+| Demo North | On | Off | On |
+| Demo South | Off | Off | Off |
+
+Enable only LOT-A and the Inventory Setup option in Demo North. LOT-B stays off there, and even the identically named LOT-A stays off in Demo South. This example checks restoration decisions only. Confirm normal synchronisation and the resulting settings in the sandbox before treating the upgrade path as tested.
