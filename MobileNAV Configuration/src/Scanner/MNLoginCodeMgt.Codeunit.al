@@ -90,6 +90,7 @@ codeunit 77837 "BJF MN Login Code Mgt."
         MasterData: Record "MobileNAV Master Data";
         Xml: Codeunit "MobileNAV XML Wrapper";
         LoginConfiguration: Page "MobileNAV Login Configuration";
+        CodeText: Text;
     begin
         TempLoginCode.TestField("Company Name");
         TempLoginCode.TestField(Environment);
@@ -105,7 +106,17 @@ codeunit 77837 "BJF MN Login Code Mgt."
             Xml, false, false, false, false, MasterData, TempLoginCode."Login Name", '', '', '', '', '',
             TempLoginCode."Company Name", TempSetup."Read-Only Login", TempSetup."Save Password");
         this.AddBarcodeSettings(Xml, TempSetup);
-        exit(this.XmlDeclarationTok + this.ToAscii(this.RootOnOneLine(Xml)));
+        CodeText := this.XmlDeclarationTok + this.ToAscii(this.RootOnOneLine(Xml));
+        if StrLen(CodeText) > this.MaxCodeLength() then
+            Error(this.CodeTooLongErr, TempLoginCode."Company Name", StrLen(CodeText), this.MaxCodeLength());
+        exit(CodeText);
+    end;
+
+    /// <summary>Returns the number of ASCII characters the largest QR code holds at the low error correction level.</summary>
+    /// <returns>The number of characters.</returns>
+    local procedure MaxCodeLength(): Integer
+    begin
+        exit(2953);
     end;
 
     /// <summary>Draws a code.</summary>
@@ -173,14 +184,18 @@ codeunit 77837 "BJF MN Login Code Mgt."
 
     local procedure FillServerConnection(var MasterData: Record "MobileNAV Master Data"; EnvironmentToUse: Text[50])
     var
-        UrlParts: List of [Text];
+        PlatformSpecific: Codeunit "MobileNAV Platform Specific";
+        ServiceUrl: Text;
     begin
-        UrlParts := this.ServiceUrlParts();
-        // A saved server keeps the SSL choice saved with it, because a proxy can use HTTPS where the service itself does not.
-        if MasterData.Server = '' then begin
-            MasterData."Use SSL" := UrlParts.Get(1) = this.HttpsTok;
-            MasterData.Server := CopyStr(UrlParts.Get(3), 1, MaxStrLen(MasterData.Server));
-        end;
+        // As MobileNAV does it: a custom address in General Setup goes before the address of the service, and it decides on
+        // SSL even when the server is filled in.
+        if MasterData."Server Name" = MasterData."Server Name"::Custom then
+            ServiceUrl := MasterData."Web Service URL";
+        if ServiceUrl = '' then
+            ServiceUrl := PlatformSpecific.CalcSoapUrl();
+        MasterData."Use SSL" := ServiceUrl.ToLower().StartsWith(this.HttpsTok);
+        if MasterData.Server = '' then
+            MasterData.Server := CopyStr(ServiceUrl.Substring(ServiceUrl.IndexOf('://') + 3).Split('/').Get(1), 1, MaxStrLen(MasterData.Server));
         MasterData.Instance := EnvironmentToUse;
     end;
 #pragma warning restore PC0037
@@ -296,6 +311,7 @@ codeunit 77837 "BJF MN Login Code Mgt."
 
     var
         NotSetUpErr: Label 'MobileNAV is not set up in company %1. Open the page from a company that MobileNAV is set up in.', Comment = '%1 = company name';
+        CodeTooLongErr: Label 'The code for %1 has %2 characters and a QR code holds %3. Shorten the login name or the barcode settings.', Comment = '%1 = company name, %2 = number of characters, %3 = largest number of characters';
         LoginNameTok: Label '%1 (%2)', Locked = true;
         PathTok: Label '%1/%2', Locked = true;
         HttpsTok: Label 'https:', Locked = true;
