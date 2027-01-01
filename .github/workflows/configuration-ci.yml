@@ -1,33 +1,98 @@
-# Configuration CI for the Example app: build with the full cop set, upload to the sandbox, preview
-# and apply the provider, run the Doctor. ci/README.md explains the secrets and the sandbox.
-# Copy this file and ci/check.py to a customer repo and change the app folder on the last line.
+# See ci/README.md for sandbox requirements and customer adoption.
 name: Configuration CI
 
 on:
   pull_request:
 
-# One run at a time: every run uploads to the same sandbox.
-concurrency:
-  group: configuration-ci
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
 jobs:
-  check:
-    # Pull requests from forks get no secrets.
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain fork coverage
+        if: github.event.pull_request.head.repo.full_name != github.repository
+        run: echo "BC sandbox checks skipped for a fork pull request." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests of the CI script
+        run: python -m unittest discover -s ci/tests
+
+  configuration:
     if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      enabled: ${{ steps.validate.outputs.enabled }}
+    steps:
+      # Validate before checking out any code. Only fixed field names reach the logs.
+      - name: Check BC sandbox configuration
+        id: validate
+        env:
+          BC_TENANT: ${{ secrets.BC_TENANT }}
+          BC_ENVIRONMENT: ${{ secrets.BC_ENVIRONMENT }}
+          BC_CLIENT_ID: ${{ secrets.BC_CLIENT_ID }}
+          BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
+          TOOLS_TOKEN: ${{ secrets.TOOLS_TOKEN }}
+        shell: python
+        run: |
+          import os
+          import re
+          from pathlib import Path
+          from uuid import UUID
+
+          names = ("BC_TENANT", "BC_ENVIRONMENT", "BC_CLIENT_ID", "BC_CLIENT_SECRET", "TOOLS_TOKEN")
+          values = {key: os.environ[key] for key in names}
+          enabled = any(values.values())
+          invalid = []
+          if enabled:
+              for key, value in values.items():
+                  if not value or not value.isprintable() or any(c.isspace() for c in value):
+                      invalid.append(key)
+                  elif key in ("BC_TENANT", "BC_CLIENT_ID"):
+                      try:
+                          guid = UUID(value)
+                          if not guid.int or str(guid) != value.lower():
+                              invalid.append(key)
+                      except ValueError:
+                          invalid.append(key)
+                  elif key == "BC_ENVIRONMENT" and not re.fullmatch(r"[A-Za-z0-9_-]+", value):
+                      invalid.append(key)
+
+          if invalid:
+              message = "BC sandbox checks blocked. Missing or invalid settings: " + ", ".join(invalid)
+              print("::error::" + message)
+          elif enabled:
+              message = "BC settings present. See the check job for sandbox results."
+          else:
+              message = "BC sandbox checks skipped. No sandbox secrets are configured."
+              print("::notice::" + message)
+          Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text(message + "\n")
+          if invalid:
+              raise SystemExit(1)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"enabled={str(enabled).lower()}", file=output)
+
+  check:
+    needs: [offline, configuration]
+    if: needs.configuration.outputs.enabled == 'true'
+    # Only uploads to the shared sandbox need to queue.
+    concurrency:
+      group: configuration-ci
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      BC_TENANT: ${{ secrets.BC_TENANT }}
-      BC_ENVIRONMENT: ${{ secrets.BC_ENVIRONMENT }}
-      BC_CLIENT_ID: ${{ secrets.BC_CLIENT_ID }}
-      BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
       BC_TOOLS: ${{ github.workspace }}/tools
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       # bcbd.py and mnconfig.py live in a private repo, so reading it needs a token (TOOLS_TOKEN).
       - uses: actions/checkout@v4
@@ -35,6 +100,7 @@ jobs:
           repository: Brad-Fullwood/tools
           token: ${{ secrets.TOOLS_TOKEN }}
           path: tools
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
@@ -45,9 +111,6 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Tests of the CI script
-        run: python -m unittest discover -s ci/tests
-
       # Downloads the AL extension (vsix) from the Visual Studio Marketplace into ~/.vscode/extensions,
       # where bcbd.py looks for alc.dll, and the ALCops analyzers from NuGet next to it.
       - name: Install the AL compiler
@@ -56,6 +119,11 @@ jobs:
       # The revision is the run number, so each run is a higher version than the last upload.
       # Add --device to check.py all when a harness device is configured in the sandbox.
       - name: Check the Example app
+        env:
+          BC_TENANT: ${{ secrets.BC_TENANT }}
+          BC_ENVIRONMENT: ${{ secrets.BC_ENVIRONMENT }}
+          BC_CLIENT_ID: ${{ secrets.BC_CLIENT_ID }}
+          BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
         run: >
           python ci/check.py all
           --app "MobileNAV Configuration Example"
