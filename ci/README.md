@@ -1,9 +1,27 @@
 # Configuration CI
 
-A pull request that changes a MobileNAV configuration app fails when the app has a cop diagnostic,
+The full sandbox check fails when the app has a cop diagnostic,
 when the provider's apply would stop with an error, or when the Doctor reports a finding at Warning
 or above. `check.py` runs the steps, `.github/workflows/configuration-ci.yml` and
 `azure-pipelines.yml` call it.
+
+## GitHub pull requests
+
+Every PR runs `offline` with read-only repository access and no repository secrets. It runs
+the Python suite against fixtures and fake tools. A green offline job alone gives no sandbox result.
+
+| PR and available secrets | Sandbox outcome |
+|---|---|
+| Fork | The offline summary explains the skip. No secrets or private tools are requested. |
+| Same repository, all five empty | The configuration job reports the skip in a notice and summary. |
+| Same repository, partial or malformed | The configuration job fails and lists the affected names only. |
+| Same repository, complete | After both jobs pass, `check` queues for the shared sandbox and runs the full sequence below. Checkout, authentication and BC failures fail the job. |
+
+The workflow requires non-zero hyphenated GUIDs for both IDs and a sandbox name using ASCII
+letters, digits, underscores or hyphens. Whitespace and non-printable characters fail validation.
+The token and client secret are opaque. Only the live steps can confirm access.
+Require `offline`, `configuration` and `check` together in branch protection so a failed
+prerequisite cannot be overlooked when the dependent job skips.
 
 ## What runs
 
@@ -80,20 +98,19 @@ needs no confirmation. It also needs no user and no MFA.
 - MobileNAV is installed, and MobileNAV Configuration 4.4.0.0 or later (the API pages, and `preview`).
   The check needs the framework in the sandbox before the first run unless the pull request also
   carries it with `--with`.
-- Only one run at a time. The GitHub workflow serialises runs with `concurrency`. In Azure Pipelines
+- Only one run at a time. The GitHub workflow serialises sandbox jobs with `concurrency`. In Azure Pipelines
   set the pipeline's parallelism to one.
 - The per-tenant upload needs each run's version to be higher than the installed one. `--stamp-revision N`
   replaces the fourth part of the version in each built app (the workflows pass the run number) and puts
   `app.json` back afterwards. The revision in the sandbox must stay below it. After a manual
   upload with a higher revision, raise the run numbers or uninstall the app.
 - The first run fails if the app is currently published as Dev. Uninstall it once (`bcbd.py uninstall`).
-- Pull requests from forks get no secrets, so the GitHub job is skipped for them.
 
 ## Adopt it in a customer app
 
 1. Copy two files into the app's repository: `ci/check.py` and `.github/workflows/configuration-ci.yml`
    (or `ci/azure-pipelines.yml` for Azure Pipelines).
-2. Set the four values above.
+2. Set the four BC values above and, on GitHub, `TOOLS_TOKEN`.
 
 In the workflow change the last step to the customer app's folder. For an app at the repository root:
 
@@ -104,7 +121,7 @@ In the workflow change the last step to the customer app's folder. For an app at
 
 `--app <folder>` selects another folder and `--with <folder>` adds an app of the same repository that it
 depends on. In the Azure template set `app` and `withArguments`. The workflow's unit test step
-(`python -m unittest discover -s ci/tests`) belongs to this repository, delete it from a customer copy.
+(`python -m unittest discover -s ci/tests`) belongs to this repository, replace it with the customer repository’s offline tests.
 
 ## Run it locally
 
