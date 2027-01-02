@@ -53,7 +53,7 @@ codeunit 77784 "BJF MN Config Application"
         this.ProviderCatalog.BuildDefinition(ProviderType, TempConfigurationLine, TempConfigurationProperty);
         ContentHash := this.ConfigurationHash.Compute(TempConfigurationLine, TempConfigurationProperty);
 
-        this.ConfigurationValidator.Validate(TempConfigurationLine, TempConfigurationProperty);
+        this.ValidateForApply(TempConfigurationLine, TempConfigurationProperty);
         // Publication is an explicit first phase, before construction/configuration writes.
         // MobileNAV resolves option metadata through a separate HTTP request: an endpoint
         // inserted in the current transaction is not visible to that request. An apply
@@ -81,11 +81,20 @@ codeunit 77784 "BJF MN Config Application"
         TempConfigurationProperty: Record "BJF MN Config Property" temporary;
     begin
         this.ProviderCatalog.BuildDefinition(ProviderType, TempConfigurationLine, TempConfigurationProperty);
-        this.ConfigurationValidator.Validate(TempConfigurationLine, TempConfigurationProperty);
+        this.ValidateForApply(TempConfigurationLine, TempConfigurationProperty);
         this.KeepDeclaredPageRows(TempConfigurationLine);
         this.PageManagement.PublishDeclaredServices(TempConfigurationLine);
         this.PreviewMode := true;
         this.Execute(TempConfigurationLine, TempConfigurationProperty, true);
+    end;
+
+    // Metadata-only checks have no company setup. Both execution paths must check it before publication can commit.
+    local procedure ValidateForApply(var TempLine: Record "BJF MN Config Line" temporary; var TempProperty: Record "BJF MN Config Property" temporary)
+    var
+        MasterData: Record "MobileNAV Master Data";
+    begin
+        this.ConfigurationValidator.Validate(TempLine, TempProperty);
+        this.MasterDataManagement.ValidateProfileReferences(TempLine, MasterData);
     end;
 
     /// <summary>
