@@ -1,4 +1,4 @@
-"""Offline contract for the testResults API. The runner uses zero for all tests."""
+"""Offline contract for the testResults API. Only an unfiltered GET selects all tests."""
 from pathlib import Path
 import re
 import unittest
@@ -19,7 +19,13 @@ class ProviderRun(unittest.TestCase):
             'if Rec.GetFilter("Codeunit Id") = \'\' then Error(this.SingleCodeunitErr); '
             'RunCodeunitId := Rec.GetRangeMin("Codeunit Id"); '
             'if (RunCodeunitId <= 0) or (RunCodeunitId <> Rec.GetRangeMax("Codeunit Id")) then '
-            'Error(this.SingleCodeunitErr); end; Runner.SetCodeunitId(RunCodeunitId);',
+            'Error(this.SingleCodeunitErr); '
+            'TempFilters.CopyFilters(Rec); TempFilters.FilterGroup(Rec.FilterGroup()); '
+            'TempFilters.SetRange("Codeunit Id", RunCodeunitId); '
+            'if Rec.GetFilter("Codeunit Id") <> TempFilters.GetFilter("Codeunit Id") then '
+            'Error(this.SingleCodeunitErr); TempFilters.SetRange("Codeunit Id"); '
+            'if TempFilters.HasFilter() then Error(this.SingleCodeunitErr); '
+            'Runner.SetCodeunitId(RunCodeunitId); end else Runner.SetRunAll();',
             " ".join(before.split()))
 
     def test_provider_selection(self):
@@ -35,3 +41,35 @@ class ProviderRun(unittest.TestCase):
             "MissingFieldProfileKeepsZeros", "MissingPageProfileStopsPlan",
             "LongProfileCannotAliasMasterKey",
         ])
+
+    def test_runner_requires_explicit_selection_before_dispatch(self):
+        runner = " ".join((SRC / "ExampleTestRunner.Codeunit.al").read_text().split())
+        before, dispatch, after = runner.partition("this.RunTest(")
+        self.assertTrue(dispatch)
+        self.assertIn("if not this.SelectionMade then Error(this.SelectionErr); "
+                      "this.SelectionMade := false; this.Matched := false;", before)
+        self.assertIn("procedure SetCodeunitId(CodeunitId: Integer) begin "
+                      "this.SelectionMade := false; if CodeunitId <= 0 then Error(this.SelectionErr); "
+                      "this.OnlyCodeunitId := CodeunitId; this.SelectionMade := true; end;", after)
+        self.assertIn("procedure SetRunAll() begin this.OnlyCodeunitId := 0; "
+                      "this.SelectionMade := true; end;", after)
+        self.assertIn("if not this.Matched then Error(this.UnknownCodeunitErr, this.OnlyCodeunitId); "
+                      "end; trigger OnBeforeTestRun", after)
+        self.assertIn("and (this.OnlyCodeunitId <> CodeunitId) then exit; this.Matched := true;", after)
+        self.assertEqual(runner.count("Codeunit.Run("), 1)
+
+    def test_registered_method_counts(self):
+        # Exercise the dispatch list against actual AL declarations, including duplicate entries.
+        runner = (SRC / "ExampleTestRunner.Codeunit.al").read_text()
+        names = re.findall(r'this.RunTest\(Codeunit::"([^"]+)"\);', runner)
+        tests = {}
+        for path in SRC.glob("*.Codeunit.al"):
+            source = path.read_text()
+            if "Subtype = Test;" in source:
+                number, name = re.search(r'codeunit (\d+) "([^"]+)"', source).groups()
+                tests[name] = (int(number), re.findall(r"\[Test\]\s+procedure (\w+)", source))
+        self.assertCountEqual(names, tests.keys())
+        methods = [(tests[name][0], method) for name in names for method in tests[name][1]]
+        self.assertEqual(len(methods), 52)
+        self.assertEqual(len([m for number, m in methods if number == 50150]), 5)
+        self.assertFalse(any(number in (-1, 0, 50156) for number, _ in methods))

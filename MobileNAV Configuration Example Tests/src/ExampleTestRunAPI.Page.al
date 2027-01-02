@@ -48,20 +48,31 @@ page 50157 "Example Test Run API"
     trigger OnFindRecord(Which: Text): Boolean
     var
         Runner: Codeunit "Example Test Runner";
+        TempFilters: Record "Example Test Result" temporary;
         RunCodeunitId: Integer;
     begin
         if not this.RunDone then begin
             this.RunDone := true;
-            // Only the unfiltered GET requests all tests. Zero is the runner's all-tests sentinel.
-            // GetRangeMin/Max reject non-range expressions instead of falling back to zero.
+            // Only the unfiltered GET requests all tests.
+            // GetRangeMin/Max reject non-ranges but miss extra filters that hide results.
+            // Compare with SetRange and check the remaining filters without changing Rec.
             if Rec.HasFilter() then begin
                 if Rec.GetFilter("Codeunit Id") = '' then
                     Error(this.SingleCodeunitErr);
                 RunCodeunitId := Rec.GetRangeMin("Codeunit Id");
                 if (RunCodeunitId <= 0) or (RunCodeunitId <> Rec.GetRangeMax("Codeunit Id")) then
                     Error(this.SingleCodeunitErr);
-            end;
-            Runner.SetCodeunitId(RunCodeunitId);
+                TempFilters.CopyFilters(Rec);
+                TempFilters.FilterGroup(Rec.FilterGroup());
+                TempFilters.SetRange("Codeunit Id", RunCodeunitId);
+                if Rec.GetFilter("Codeunit Id") <> TempFilters.GetFilter("Codeunit Id") then
+                    Error(this.SingleCodeunitErr);
+                TempFilters.SetRange("Codeunit Id");
+                if TempFilters.HasFilter() then
+                    Error(this.SingleCodeunitErr);
+                Runner.SetCodeunitId(RunCodeunitId);
+            end else
+                Runner.SetRunAll();
             Runner.Run();
             Runner.CopyResults(Rec);
         end;
