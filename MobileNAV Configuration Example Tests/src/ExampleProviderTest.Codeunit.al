@@ -26,9 +26,7 @@ codeunit 50150 "Example Provider Test"
         TempMasterData: Record "MobileNAV Master Data" temporary;
         Configuration: Codeunit "BJF MN Config Builder";
     begin
-        TempMasterData.Validate(Type, TempMasterData.Type::Profile);
-        TempMasterData.Validate(Code, '0007');
-        TempMasterData.Insert(false);
+        this.AddMasterRow(TempMasterData, true, '0007');
         Configuration.Page(Page::"MobileNAV Item")
             .OnlineInProfile('0008')
             .Field(this.ControlTok).ExceptInProfile('0007')
@@ -43,9 +41,7 @@ codeunit 50150 "Example Provider Test"
         TempMasterData: Record "MobileNAV Master Data" temporary;
         Configuration: Codeunit "BJF MN Config Builder";
     begin
-        TempMasterData.Validate(Type, TempMasterData.Type::Category);
-        TempMasterData.Validate(Code, '0007');
-        TempMasterData.Insert(false);
+        this.AddMasterRow(TempMasterData, false, '0007');
         Configuration.Profile('7', '').Page(Page::"MobileNAV Item")
             .Field(this.ControlTok).OnlyInProfile('0007');
         asserterror this.CheckProfiles(Configuration, TempMasterData);
@@ -71,15 +67,26 @@ codeunit 50150 "Example Provider Test"
         TempMasterData: Record "MobileNAV Master Data" temporary;
         Configuration: Codeunit "BJF MN Config Builder";
     begin
-        TempMasterData.Validate(Type, TempMasterData.Type::Profile);
-        TempMasterData.Validate(Code, '12345678901234567890');
-        TempMasterData.Insert(false);
+        this.AddMasterRow(TempMasterData, true, 'ABCDEFGHIJKLMNOPQRST');
         if this.MasterDataManagement.FindProfile(this.LongProfileTok, TempMasterData) then
             Error(this.AliasErr);
         Configuration.Profile(this.LongProfileTok, '');
         asserterror this.CheckProfiles(Configuration, TempMasterData);
         if not GetLastErrorText().Contains(this.LongProfileTok) then
             Error(this.WrongErrorErr, GetLastErrorText());
+    end;
+
+    // Seed only the temporary key. MobileNAV validation belongs to the live setup workflow.
+    local procedure AddMasterRow(var TempMasterData: Record "MobileNAV Master Data" temporary; IsProfile: Boolean; MasterCode: Code[20])
+    begin
+#pragma warning disable PC0037
+        if IsProfile then
+            TempMasterData.Type := TempMasterData.Type::Profile
+        else
+            TempMasterData.Type := TempMasterData.Type::Category;
+        TempMasterData.Code := MasterCode;
+#pragma warning restore PC0037
+        TempMasterData.Insert(false);
     end;
 
     local procedure CheckProfiles(var Configuration: Codeunit "BJF MN Config Builder"; var TempMasterData: Record "MobileNAV Master Data" temporary)
@@ -101,7 +108,7 @@ codeunit 50150 "Example Provider Test"
     var
         MasterDataManagement: Codeunit "BJF MN Master Data Mgt.";
         ControlTok: Label 'Item Category Code', Locked = true;
-        LongProfileTok: Label '123456789012345678901', Locked = true;
+        LongProfileTok: Label 'ABCDEFGHIJKLMNOPQRSTU', Locked = true;
         AliasErr: Label 'An overlong profile matched a different master code.';
         WrongErrorErr: Label 'Unexpected profile validation error: %1', Comment = '%1 = actual error';
 }

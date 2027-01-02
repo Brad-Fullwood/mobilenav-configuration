@@ -70,16 +70,22 @@ codeunit 77767 "BJF MN Master Data Mgt."
         if TempLine.FindSet() then
             repeat
                 if not Resolved.ContainsKey(TempLine.Profile) then begin
-                    this.CheckProfileLength(TempLine.Profile);
-                    if not this.FindProfile(TempLine.Profile, MasterData) then
-                        if TempLine.Operation = TempLine.Operation::"Profile Field" then
-                            Error(this.FieldProfileErr, TempLine."Control Name", TempLine."Page ID", TempLine.Profile, CompanyName())
-                        else
-                            Error(this.PageProfileErr, TempLine."Page ID", TempLine.Profile, CompanyName());
+                    this.CheckProfileReference(TempLine, MasterData);
                     Resolved.Add(TempLine.Profile, true);
                 end;
             until TempLine.Next() = 0;
         TempLine.Reset();
+    end;
+
+    // The master lookup alone cannot identify the page or control that needs correcting.
+    local procedure CheckProfileReference(TempLine: Record "BJF MN Config Line" temporary; var MasterData: Record "MobileNAV Master Data")
+    begin
+        this.CheckProfileLength(TempLine.Profile);
+        if this.FindProfile(TempLine.Profile, MasterData) then
+            exit;
+        if TempLine.Operation = TempLine.Operation::"Profile Field" then
+            Error(this.FieldProfileErr, TempLine."Control Name", TempLine."Page ID", TempLine.Profile, CompanyName());
+        Error(this.PageProfileErr, TempLine."Page ID", TempLine.Profile, CompanyName());
     end;
 
     // Profile Setup accepts longer names than the master key. Never redirect a declaration to its prefix.
