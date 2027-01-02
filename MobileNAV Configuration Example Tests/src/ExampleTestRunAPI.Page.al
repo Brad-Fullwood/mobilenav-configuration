@@ -48,15 +48,19 @@ page 50157 "Example Test Run API"
     trigger OnFindRecord(Which: Text): Boolean
     var
         Runner: Codeunit "Example Test Runner";
-        CodeunitFilter: Text;
         RunCodeunitId: Integer;
     begin
         if not this.RunDone then begin
             this.RunDone := true;
-            // A filter other than one codeunit id (or none) runs every test codeunit.
-            CodeunitFilter := Rec.GetFilter("Codeunit Id");
-            if not Evaluate(RunCodeunitId, CodeunitFilter) then
-                RunCodeunitId := 0;
+            // Only the unfiltered GET requests all tests. Zero is the runner's all-tests sentinel.
+            // GetRangeMin/Max reject non-range expressions instead of falling back to zero.
+            if Rec.HasFilter() then begin
+                if Rec.GetFilter("Codeunit Id") = '' then
+                    Error(this.SingleCodeunitErr);
+                RunCodeunitId := Rec.GetRangeMin("Codeunit Id");
+                if (RunCodeunitId <= 0) or (RunCodeunitId <> Rec.GetRangeMax("Codeunit Id")) then
+                    Error(this.SingleCodeunitErr);
+            end;
             Runner.SetCodeunitId(RunCodeunitId);
             Runner.Run();
             Runner.CopyResults(Rec);
@@ -66,4 +70,5 @@ page 50157 "Example Test Run API"
 
     var
         RunDone: Boolean;
+        SingleCodeunitErr: Label 'Filter testResults by one positive codeunit ID, for example codeunitId eq 50150.';
 }
