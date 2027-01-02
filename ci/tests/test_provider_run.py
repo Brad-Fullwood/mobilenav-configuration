@@ -20,11 +20,7 @@ class ProviderRun(unittest.TestCase):
             'RunCodeunitId := Rec.GetRangeMin("Codeunit Id"); '
             'if (RunCodeunitId <= 0) or (RunCodeunitId <> Rec.GetRangeMax("Codeunit Id")) then '
             'Error(this.SingleCodeunitErr); '
-            'TempFilters.CopyFilters(Rec); TempFilters.FilterGroup(Rec.FilterGroup()); '
-            'TempFilters.SetRange("Codeunit Id", RunCodeunitId); '
-            'if Rec.GetFilter("Codeunit Id") <> TempFilters.GetFilter("Codeunit Id") then '
-            'Error(this.SingleCodeunitErr); TempFilters.SetRange("Codeunit Id"); '
-            'if TempFilters.HasFilter() then Error(this.SingleCodeunitErr); '
+            'this.CheckOnlyCodeunitFilter(RunCodeunitId); '
             'Runner.SetCodeunitId(RunCodeunitId); end else Runner.SetRunAll();',
             " ".join(before.split()))
 
@@ -41,6 +37,18 @@ class ProviderRun(unittest.TestCase):
             "MissingFieldProfileKeepsZeros", "MissingPageProfileStopsPlan",
             "LongProfileCannotAliasMasterKey",
         ])
+
+    def test_single_id_cannot_be_combined_with_result_filters(self):
+        page = (SRC / "ExampleTestRunAPI.Page.al").read_text()
+        self.assertIn(
+            'local procedure CheckOnlyCodeunitFilter(CodeunitId: Integer) '
+            'var TempFilters: Record "Example Test Result" temporary; begin '
+            'TempFilters.CopyFilters(Rec); TempFilters.FilterGroup(Rec.FilterGroup()); '
+            'TempFilters.SetRange("Codeunit Id", CodeunitId); '
+            'if Rec.GetFilter("Codeunit Id") <> TempFilters.GetFilter("Codeunit Id") then '
+            'Error(this.SingleCodeunitErr); TempFilters.SetRange("Codeunit Id"); '
+            'if TempFilters.HasFilter() then Error(this.SingleCodeunitErr); '
+            'end;', " ".join(page.split()))
 
     def test_runner_requires_explicit_selection_before_dispatch(self):
         runner = " ".join((SRC / "ExampleTestRunner.Codeunit.al").read_text().split())
