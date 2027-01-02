@@ -28,6 +28,57 @@ codeunit 50153 "Example Device Preview Test"
         this.AssertContains(Html, this.CountStageCaptionTok);
     end;
 
+    /// <summary>Literal values on new rows survive even when they look like defaults.</summary>
+    [Test]
+    procedure InsertPreviewKeepsLiteralValues()
+    var
+        TempLine: Record "BJF MN Preview Line" temporary;
+        LineRef: RecordRef;
+    begin
+        TempLine."Provider ID" := '0';
+        TempLine."New Value" := 'No';
+        LineRef.GetTable(TempLine);
+        this.AssertChange(LineRef.Field(TempLine.FieldNo("Provider ID")), true, '', true, '0');
+        this.AssertChange(LineRef.Field(TempLine.FieldNo("New Value")), true, '', true, 'No');
+        this.AssertChange(LineRef.Field(TempLine.FieldNo("Old Value")), true, '', false, '');
+    end;
+
+    /// <summary>New rows omit defaults in every session language. Existing rows show resets.</summary>
+    [Test]
+    procedure PreviewDistinguishesDefaultsFromResets()
+    var
+        TempResult: Record "Example Test Result" temporary;
+        ResultRef: RecordRef;
+    begin
+        ResultRef.GetTable(TempResult);
+        this.AssertChange(ResultRef.Field(TempResult.FieldNo(Success)), true, '', false, Format(false));
+        this.AssertChange(ResultRef.Field(TempResult.FieldNo("Line No.")), true, '', false, '0');
+        this.AssertChange(ResultRef.Field(TempResult.FieldNo(Success)), false, Format(true), true, Format(false));
+        this.AssertChange(ResultRef.Field(TempResult.FieldNo("Line No.")), false, '1', true, '0');
+        this.AssertChange(ResultRef.Field(TempResult.FieldNo("Method Name")), false, 'No', true, '');
+        this.AssertChange(ResultRef.Field(TempResult.FieldNo("Method Name")), false, '', false, '');
+
+        TempResult.Success := true;
+        TempResult."Line No." := 1;
+        TempResult."Method Name" := '0';
+        ResultRef.GetTable(TempResult);
+        this.AssertChange(ResultRef.Field(TempResult.FieldNo(Success)), true, '', true, Format(true));
+        this.AssertChange(ResultRef.Field(TempResult.FieldNo("Line No.")), true, '', true, '1');
+        this.AssertChange(ResultRef.Field(TempResult.FieldNo("Method Name")), false, 'No', true, '0');
+        this.AssertChange(ResultRef.Field(TempResult.FieldNo("Method Name")), false, '0', false, '0');
+    end;
+
+    local procedure AssertChange(FieldRef: FieldRef; IsInsert: Boolean; OldValue: Text; ExpectedVisible: Boolean; ExpectedValue: Text)
+    var
+        Recorder: Codeunit "BJF MN Preview Recorder";
+        NewValue: Text;
+        Visible: Boolean;
+    begin
+        Visible := Recorder.TryGetChange(FieldRef, IsInsert, OldValue, NewValue);
+        if (Visible <> ExpectedVisible) or (NewValue <> ExpectedValue) then
+            Error(this.ChangeErr, FieldRef.Name(), ExpectedVisible, ExpectedValue, Visible, NewValue);
+    end;
+
     local procedure AssertContains(Html: Text; Expected: Text)
     begin
         if not Html.Contains(Expected) then
@@ -41,5 +92,6 @@ codeunit 50153 "Example Device Preview Test"
         // The stage captions of the example provider in English; the test runs in an English session.
         ScanStageCaptionTok: Label 'Scan the item', Locked = true;
         CountStageCaptionTok: Label 'Count it', Locked = true;
+        ChangeErr: Label 'Preview of %1 expected visibility %2 and value "%3", got %4 and "%5".', Comment = '%1 = field, %2 and %4 = expected and actual visibility, %3 and %5 = expected and actual value';
         MissingErr: Label 'The device preview does not contain "%1".', Comment = '%1 = expected text';
 }
