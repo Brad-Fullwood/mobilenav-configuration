@@ -41,10 +41,10 @@ class ProviderRun(unittest.TestCase):
     def test_single_id_cannot_be_combined_with_result_filters(self):
         page = (SRC / "ExampleTestRunAPI.Page.al").read_text()
         self.assertIn(
-            'local procedure CheckOnlyCodeunitFilter(CodeunitId: Integer) '
+            'local procedure CheckOnlyCodeunitFilter(SelectedId: Integer) '
             'var TempFilters: Record "Example Test Result" temporary; begin '
             'TempFilters.CopyFilters(Rec); TempFilters.FilterGroup(Rec.FilterGroup()); '
-            'TempFilters.SetRange("Codeunit Id", CodeunitId); '
+            'TempFilters.SetRange("Codeunit Id", SelectedId); '
             'if Rec.GetFilter("Codeunit Id") <> TempFilters.GetFilter("Codeunit Id") then '
             'Error(this.SingleCodeunitErr); TempFilters.SetRange("Codeunit Id"); '
             'if TempFilters.HasFilter() then Error(this.SingleCodeunitErr); '

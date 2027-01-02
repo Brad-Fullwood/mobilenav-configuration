@@ -71,13 +71,13 @@ page 50157 "Example Test Run API"
 
     // GetRangeMin/Max reject non-ranges but miss extra filters that hide results.
     // Compare with SetRange and check the remaining filters without changing Rec.
-    local procedure CheckOnlyCodeunitFilter(CodeunitId: Integer)
+    local procedure CheckOnlyCodeunitFilter(SelectedId: Integer)
     var
         TempFilters: Record "Example Test Result" temporary;
     begin
         TempFilters.CopyFilters(Rec);
         TempFilters.FilterGroup(Rec.FilterGroup());
-        TempFilters.SetRange("Codeunit Id", CodeunitId);
+        TempFilters.SetRange("Codeunit Id", SelectedId);
         if Rec.GetFilter("Codeunit Id") <> TempFilters.GetFilter("Codeunit Id") then
             Error(this.SingleCodeunitErr);
         TempFilters.SetRange("Codeunit Id");
