@@ -257,8 +257,7 @@ codeunit 77713 "BJF MN Preview Recorder"
     begin
         for FieldIndex := 1 to RecRef.FieldCount() do begin
             FieldRef := RecRef.FieldIndex(FieldIndex);
-            NewValue := this.ValueOf(FieldRef);
-            if NewValue <> StoredValues.Get(FieldIndex) then
+            if this.TryGetChange(FieldRef, false, StoredValues.Get(FieldIndex), NewValue) then
                 this.AddLine(this.ModifyTok, RecRef.Caption(), Format(RecRef.RecordId()), FieldRef.Name(), StoredValues.Get(FieldIndex), NewValue);
         end;
     end;
@@ -271,10 +270,42 @@ codeunit 77713 "BJF MN Preview Recorder"
     begin
         for FieldIndex := 1 to RecRef.FieldCount() do begin
             FieldRef := RecRef.FieldIndex(FieldIndex);
-            NewValue := this.ValueOf(FieldRef);
-            if not (NewValue in ['', '0', 'No']) then
+            if this.TryGetChange(FieldRef, true, '', NewValue) then
                 this.AddLine(this.InsertTok, RecRef.Caption(), Format(RecRef.RecordId()), FieldRef.Name(), '', NewValue);
         end;
+    end;
+
+    /// <summary>Format alone cannot distinguish literal text from numeric zero or a localised Boolean.
+    /// Only inserts omit defaults. Clearing a stored value is still a change.</summary>
+    /// <param name="FieldRef">The field after the proposed apply.</param>
+    /// <param name="IsInsert">Whether the record is new.</param>
+    /// <param name="OldValue">The stored display value for an existing record.</param>
+    /// <param name="NewValue">The proposed display value.</param>
+    /// <returns>Whether to include a preview line.</returns>
+    internal procedure TryGetChange(FieldRef: FieldRef; IsInsert: Boolean; OldValue: Text; var NewValue: Text): Boolean
+    var
+        BooleanValue: Boolean;
+        NumberValue: Decimal;
+    begin
+        NewValue := this.ValueOf(FieldRef);
+        if not IsInsert then
+            exit(NewValue <> OldValue);
+        if NewValue = '' then
+            exit(false);
+
+        case FieldRef.Type() of
+            FieldType::Boolean:
+                begin
+                    BooleanValue := FieldRef.Value();
+                    exit(BooleanValue);
+                end;
+            FieldType::Integer, FieldType::BigInteger, FieldType::Decimal:
+                begin
+                    NumberValue := FieldRef.Value();
+                    exit(NumberValue <> 0);
+                end;
+        end;
+        exit(true);
     end;
 
     local procedure AddLine(Change: Text; TableName: Text; RecordLabel: Text; FieldName: Text; OldValue: Text; NewValue: Text)
